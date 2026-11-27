@@ -1,0 +1,43 @@
+# Une fois par mois, vérifie les liens d'Ombre : retrait chez les courtiers, suppression de comptes, outils, autorité du pays.
+# S'il y a un lien cassé, le ticket « Liens à vérifier » est ouvert ou mis à jour, avec les sites qui bloquent les robots
+# notés « à vérifier à la main » ; il se ferme tout seul quand plus aucun lien n'est cassé.
+# Le rapport complet est aussi dans le résumé de chaque contrôle (onglet Actions). Lancement à la main : Actions › Liens › Run workflow.
+name: Liens
+on:
+  schedule:
+    - cron: '17 6 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: liens
+jobs:
+  liens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vérifier les liens
+        id: verif
+        run: node tests/liens.js --rapport rapport-liens.md
+      - name: Ouvrir, mettre à jour ou fermer le ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CASSES: ${{ steps.verif.outputs.casses }}
+          VERIFIER: ${{ steps.verif.outputs.verifier }}
+        run: |
+          TITRE="Liens à vérifier"
+          JOUR=$(date -u +%F)
+          gh label create liens --color B60205 --description "Liens d'Ombre cassés ou à vérifier" --force
+          NUM=$(gh issue list --state open --label liens --json number,title --jq ".[] | select(.title == \"$TITRE\") | .number" | head -n1)
+          if [ "$CASSES" = "0" ]; then
+            if [ -n "$NUM" ]; then gh issue close "$NUM" --comment "Contrôle du $JOUR : plus aucun lien cassé ($VERIFIER à vérifier à la main, voir le résumé du contrôle dans l'onglet Actions)."; fi
+          elif [ -n "$NUM" ]; then
+            gh issue edit "$NUM" --body-file rapport-liens.md
+            gh issue comment "$NUM" --body "Contrôle du $JOUR : $CASSES cassé(s), $VERIFIER à vérifier à la main. La liste du ticket est à jour."
+          else
+            gh issue create --title "$TITRE" --label liens --body-file rapport-liens.md
+          fi

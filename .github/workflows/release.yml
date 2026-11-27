@@ -1,0 +1,37 @@
+# Publie une version téléchargeable quand une étiquette vX.Y.Z est envoyée (par exemple : git tag v1.0.0 && git push --tags).
+# Les tests doivent passer ; l'archive .zip est publiée avec son empreinte SHA-256.
+name: Version
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        run: node tests/run.js
+      - name: Archive et empreinte SHA-256
+        run: |
+          NAME="ombre-${GITHUB_REF_NAME}"
+          mkdir -p "dist/$NAME"
+          cp -R index.html manifest.webmanifest sw.js css js icons README.md LICENSE SECURITY.md CONTRIBUTING.md "dist/$NAME/"
+          cd dist
+          zip -rqX "$NAME.zip" "$NAME"
+          sha256sum "$NAME.zip" > "$NAME.zip.sha256"
+          cat "$NAME.zip.sha256"
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NAME="ombre-${GITHUB_REF_NAME}"
+          HASH=$(cut -d' ' -f1 "dist/$NAME.zip.sha256")
+          printf '%s\n' "Télécharge **$NAME.zip**, décompresse-le et ouvre \`index.html\`." "" \
+            "Empreinte SHA-256 de $NAME.zip :" "" "\`$HASH\`" "" \
+            "Vérifie-la avant d'ouvrir l'application : voir « Vérifier ton téléchargement » dans le README." > notes.md
+          gh release create "$GITHUB_REF_NAME" "dist/$NAME.zip" "dist/$NAME.zip.sha256" --title "Ombre $GITHUB_REF_NAME" --notes-file notes.md

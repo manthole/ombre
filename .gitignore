@@ -1,0 +1,17 @@
+# Ne jamais publier de données personnelles : sauvegardes, rappels et courriers générés par Ombre
+ombre-sauvegarde-*.json
+ombre-rappels-*.ics
+demande-*.txt
+
+# Fichiers système et d’éditeur
+.DS_Store
+Thumbs.db
+.claude/
+.vscode/
+.idea/
+
+# Tests dans les navigateurs (Playwright installé sans être ajouté au projet, captures d’échec)
+node_modules/
+package.json
+package-lock.json
+tests/captures/

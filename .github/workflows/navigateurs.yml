@@ -1,0 +1,34 @@
+# Teste Ombre dans de vrais navigateurs, à chaque envoi et à chaque proposition de modification (pull request) :
+# moteurs de Chrome et Edge (Chromium), de Firefox et de Safari (WebKit), avec Playwright.
+name: Navigateurs
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  navigateurs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        moteur: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer Playwright et le navigateur
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps ${{ matrix.moteur }}
+      - name: Tester
+        run: node tests/navigateurs.js ${{ matrix.moteur }}
+      - name: Garder les captures d'écran en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-${{ matrix.moteur }}
+          path: tests/captures/
+          if-no-files-found: ignore
