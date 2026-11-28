@@ -43,6 +43,8 @@ function serve() {
 let failures = 0, engine = '';
 async function step(label, page, fn) {
   let ok = false, detail = '';
+  // Chaque vérification repart d’un écran propre : une fenêtre restée ouverte après un échec ne doit pas faire échouer les suivantes.
+  try { for (let i = 0; i < 3 && await page.locator('.modal').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); } } catch (e) { /* page fermée */ }
   try {
     const r = await fn();
     ok = r === undefined || r === true || (Array.isArray(r) && r[0]);
@@ -51,6 +53,8 @@ async function step(label, page, fn) {
   console.log(`  ${ok ? '✓' : '✗'} ${label}${ok || !detail ? '' : ' — ' + String(detail).slice(0, 400)}`);
   if (!ok) {
     failures++;
+    // Sur GitHub, l’échec devient une annotation : lisible sur la page du contrôle, même sans être connecté.
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=${engine} : ${label.replace(/[:,\r\n]/g, ' ')}::${String(detail || 'échec').slice(0, 400).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);
     try { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, `${engine.replace(/[^a-z0-9]+/gi, "-")}-${label.replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}.png`) }); } catch (e) { /* page fermée */ }
   }
   return ok;
