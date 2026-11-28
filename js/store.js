@@ -132,7 +132,7 @@ const Store = {
   storageOk: true,
   ui: {},
   demo: false, // mode démo : données fictives en mémoire, jamais enregistrées
-  _t: null, _chain: Promise.resolve(),
+  _queued: false, _chain: Promise.resolve(),
 
   readRaw() {
     try { return localStorage.getItem(STORAGE_KEY); } catch (e) { this.storageOk = false; return null; }
@@ -207,14 +207,18 @@ const Store = {
     this.state = null; this.key = null; this.status = 'locked';
   },
 
+  /* Enregistre tout de suite, chiffrement compris, sans attendre : un chiffrement lancé pendant la fermeture
+     de la page n’aboutit pas toujours (Firefox, Safari), donc une modification ne doit jamais rester en attente.
+     Les demandes rapprochées sont regroupées : au plus un enregistrement en cours et un en attente. */
   save() {
-    clearTimeout(this._t);
-    this._t = setTimeout(() => this.saveNow(), 250);
+    if (this._queued) return this._chain;
+    this._queued = true;
+    return this.saveNow();
   },
 
   saveNow() {
-    clearTimeout(this._t);
     this._chain = this._chain.then(async () => {
+      this._queued = false;
       if (!this.state || this.demo) return;
       let env;
       if (this.encrypted && this.key) {

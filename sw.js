@@ -3,7 +3,7 @@
    hors ligne. Il ne voit et ne garde que les fichiers de l’application : tes données restent dans le stockage
    du navigateur, et les requêtes vers d’autres sites (test de mot de passe) ne passent pas par lui. */
 
-const VERSION = '27'; // même numéro que les « ?v= » d’index.html (vérifié par les tests)
+const VERSION = '28'; // même numéro que les « ?v= » d’index.html (vérifié par les tests)
 const CACHE = 'ombre-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',

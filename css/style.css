@@ -511,6 +511,7 @@ a.kpi:hover { border-color: var(--accent); text-decoration: none; }
 
 .report-score { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .report-score > div:last-child { flex: 1; min-width: 240px; }
+.report li { overflow-wrap: anywhere; } /* adresses et mots longs : à la ligne plutôt que de déborder sur téléphone */
 .rs-v { font-size: 3rem; font-weight: 800; line-height: 1; }
 .rs-v small { font-size: 1rem; color: var(--muted); font-weight: 500; }
 .rs-v.ok { color: var(--ok); } .rs-v.info { color: var(--info); } .rs-v.warn { color: var(--warn); } .rs-v.bad { color: var(--bad); }

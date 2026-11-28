@@ -360,6 +360,29 @@ test('Coffre : 600 000 itérations, et un ancien coffre (310 000) est renforcé 
   Store.state = null; Store.key = null; Store.encrypted = false; Store.envelope = null; Store.status = 'new';
 });
 
+test('Coffre : une modification est enregistrée tout de suite, et une rafale ne fait qu’un enregistrement', async () => {
+  localStorage.removeItem(STORAGE_KEY);
+  const PW = 'phrase-de-test-ombre';
+  Store.state = sampleState(); Store.demo = false; Store.encrypted = true; Store.status = 'ready';
+  Store.salt = crypto.getRandomValues(new Uint8Array(16)); Store.iter = 1000;
+  Store.key = await Vault.deriveKey(PW, Store.salt, 1000);
+  const before = Store.state.identifiers.length, write = Store.writeRaw;
+  let writes = 0;
+  Store.writeRaw = function (s) { writes++; return write.call(this, s); };
+  try {
+    for (let i = 0; i < 20; i++) Store.upsert('identifiers', { type: 'pseudo', value: 'rafale-' + i }, 'rafale');
+    await Store._chain; // aucune minuterie : l’enregistrement est déjà lancé
+    const env = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    ok(env && env.enc && !localStorage.getItem(STORAGE_KEY).includes('rafale'), 'enregistré et chiffré sans attendre');
+    eq((await Vault.decrypt(Store.key, b64.dec(env.iv), b64.dec(env.ct))).identifiers.length, before + 20, 'les 20 ajouts sont dans le coffre');
+    eq(writes, 1, '20 modifications d’affilée : un seul enregistrement');
+  } finally {
+    Store.writeRaw = write;
+    localStorage.removeItem(STORAGE_KEY);
+    Store.state = null; Store.key = null; Store.encrypted = false; Store.envelope = null; Store.status = 'new';
+  }
+});
+
 /* ---------- Mode démo ---------- */
 
 test('Démo : données fictives cohérentes et sans adresse réelle', () => {
