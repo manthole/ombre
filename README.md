@@ -47,9 +47,11 @@ Ombre est conçue pour tous les navigateurs actuels : **Firefox, Chrome, Edge, S
 |---|---|---|
 | Firefox | 154 | Parcours complet (24 vérifications, avec de vrais fichiers Word, PDF, photo et archive) et 52 tests réussis |
 | Tor Browser (base Firefox ESR) | 128 | Parcours complet (24 vérifications) et 52 tests réussis |
-| Chrome | 158 | Parcours automatique (19 vérifications, dont téléphone 375 px et version installable) et 52 tests réussis |
+| Chrome | 158 | Parcours automatique (19 vérifications, dont téléphone 375 px et version installable) et 53 tests réussis |
 | Edge | 155 | Parcours automatique (19 vérifications) et 52 tests réussis |
-| Safari (Mac, iPhone) | — | Pas encore testé dans Safari lui-même ; son moteur (WebKit) est prévu dans les tests automatiques sur GitHub |
+| Safari (Mac, iPhone) | — | Pas encore testé dans Safari lui-même ; son moteur (WebKit) réussit le parcours automatique et les tests sur GitHub |
+
+À chaque envoi sur GitHub, le parcours automatique et les tests sont relancés dans les moteurs de Chrome et Edge (Chromium), de Firefox et de Safari (WebKit), sous Linux.
 
 Dans Tor Browser, le niveau de sécurité « Le plus sûr » désactive JavaScript : Ombre ne peut alors pas fonctionner.
 
