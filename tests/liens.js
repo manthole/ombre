@@ -34,7 +34,7 @@ function collect() {
     texts[f] = fs.readFileSync(path.join(root, f), 'utf8');
     vm.runInContext(texts[f], ctx, { filename: f });
   }
-  const d = vm.runInContext('({ pays: PAYS, courtiers: CATALOG.brokers, outils: CATALOG.tools, suppression: Object.assign({}, DELETION, PAYS.suppression || {}) })', ctx);
+  const d = vm.runInContext('({ pays: PAYS, courtiers: CATALOG.brokers, outils: CATALOG.tools, numero: CATALOG.phoneChecks, suppression: Object.assign({}, DELETION, PAYS.suppression || {}) })', ctx);
 
   const byUrl = new Map();
   const add = (groupe, nom, url) => {
@@ -46,6 +46,7 @@ function collect() {
   for (const c of d.courtiers) { add('Courtiers', c.name + ' (retrait)', c.optout); add('Courtiers', c.name + ' (recherche)', c.search); }
   for (const [nom, s] of Object.entries(d.suppression)) add('Suppression de comptes', nom, s.url);
   for (const list of Object.values(d.outils)) for (const [nom, url] of list) add('Outils', nom, url);
+  for (const c of d.numero) add('Ce que ton numéro révèle', c.name, c.url);
   /* Tout autre lien des données du pays (autorité, sortie rapide…), pour qu’un pays ajouté soit couvert sans rien changer ici. */
   (function walk(v, chemin) {
     if (typeof v === 'string') { if (!byUrl.has(v)) add('Pays', chemin, v); }

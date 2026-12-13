@@ -18,6 +18,17 @@ const Analysis = {
     return { total: dorks.length, done, found };
   },
 
+  /* Écran « Ce que ton numéro révèle ». */
+  phoneState(s, ident, check) {
+    const st = s.phoneChecks[`${ident.id}:${check.id}`] || {};
+    return CATALOG.phoneStatuses.some(x => x[0] === st.status) ? st : { status: 'todo' };
+  },
+  phoneProgress(s, ident) {
+    const states = ident.type === 'telephone' ? CATALOG.phoneChecks.map(c => this.phoneState(s, ident, c)) : [];
+    const hidden = states.filter(x => x.status === 'hidden' && x.checkedAt).map(x => x.checkedAt).sort();
+    return { total: states.length, done: states.filter(x => x.status !== 'todo').length, visible: states.filter(x => x.status === 'visible').length, oldest: hidden[0] || null };
+  },
+
   brokerList(s) {
     return CATALOG.brokers.map(b => Object.assign({ custom: false }, b))
       .concat(s.customBrokers.map(b => Object.assign({ custom: true, diff: 2 }, b)));
@@ -79,8 +90,9 @@ const Analysis = {
       const w = f.severity === 'high' ? 8 : f.severity === 'low' ? 1 : 4;
       if (f.status === 'open') expo += w; else if (f.status === 'requested') expo += w / 2;
     }
-    let dTotal = 0, dDone = 0;
-    for (const id of s.identifiers) { const p = this.searchProgress(s, id); dTotal += p.total; dDone += p.done; }
+    let dTotal = 0, dDone = 0, visible = 0;
+    for (const id of s.identifiers) for (const p of [this.searchProgress(s, id), this.phoneProgress(s, id)]) { dTotal += p.total; dDone += p.done; visible += p.visible || 0; }
+    expo += Math.min(visible * 2, 10);
     expo += (dTotal ? 1 - dDone / dTotal : 1) * 6;
     parts.push({ k: 'expo', label: 'Ce qu’on trouve sur toi', v: Math.min(expo, 25), max: 25, view: 'recherche' });
 
@@ -205,6 +217,12 @@ const Analysis = {
         this.dorksFor(c, id).forEach((d, i) => { const k = `${id.id}:${i}`; if (!c.searches[k] || c.searches[k].status === 'todo') c.searches[k] = { status: 'clean' }; });
       });
     }
+    for (const id of s.identifiers) {
+      const set = (c, from, to) => CATALOG.phoneChecks.forEach(k => { if (this.phoneState(c, id, k).status === from) c.phoneChecks[`${id.id}:${k.id}`] = { status: to }; });
+      const pp = this.phoneProgress(s, id);
+      if (pp.visible) add(`Cache le ${id.value} là où il est visible (${plural(pp.visible, 'service')})`, 'numero', c => set(c, 'visible', 'hidden'));
+      if (pp.done < pp.total) add(`Vérifie ce que révèle le ${id.value}`, 'numero', c => set(c, 'todo', 'hidden'));
+    }
     for (const f of s.findings) if (f.status === 'open') add(`Demande le retrait : ${f.title}`, 'recherche', c => { c.findings.find(x => x.id === f.id).status = 'requested'; });
     const unchecked = [];
     for (const b of this.brokerList(s)) {
@@ -288,6 +306,17 @@ const Analysis = {
       if (d.location === 'shared') add(`Vérifier avec qui « ${d.name} » partage ta position`, 'appareils', 2, null, 'dl' + d.id);
     }
     for (const b of s.breaches) if (b.status !== 'resolved') add(`Sécuriser après la fuite « ${b.service} »`, 'fuites', 3, null, 'b' + b.id);
+
+    for (const id of s.identifiers) {
+      const pp = this.phoneProgress(s, id);
+      if (!pp.total) continue;
+      for (const c of CATALOG.phoneChecks) if (this.phoneState(s, id, c).status === 'visible') add(`Cacher le ${id.value} sur ${c.name}`, 'numero', 2, null, 'ph' + id.id + c.id);
+      if (pp.done < pp.total) add(`Vérifier ce que révèle le ${id.value}`, 'numero', 2, null, 'pht' + id.id);
+      else if (pp.oldest) { // les réglages de ces services changent : à revoir deux fois par an
+        const due = addDays(pp.oldest, 180);
+        if (daysUntil(due) <= 30) add(`Revérifier ce que révèle le ${id.value}`, 'numero', 1, due, 'phr' + id.id);
+      }
+    }
 
     for (const b of this.brokerList(s)) {
       const st = this.brokerState(s, b.id);

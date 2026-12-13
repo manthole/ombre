@@ -77,6 +77,7 @@ Une version en ligne demande de faire confiance à la personne qui contrôle le 
 | Carte des accès | Graphe interactif : toi au centre, tes identifiants, comptes, appareils, les personnes qui y ont accès, les fuites et les sites qui t’exposent ; à la souris ou au doigt (pincer pour zoomer), et aussi sous forme de liste |
 | Mon identité | Ton profil et tous tes identifiants (noms, e-mails, numéros, pseudos, adresses, photos) |
 | Recherche | Pour chaque identifiant, des requêtes prêtes à lancer sur Google, Bing, DuckDuckGo ou Yandex, avec le suivi de ce que tu trouves |
+| Mon numéro | Ce que ton numéro de téléphone permet de relier (comptes, adresses e-mail, fuites), puis une vérification guidée service par service : ce que voit quelqu’un qui a ton numéro sur WhatsApp, Telegram, Facebook…, et le réglage pour le cacher |
 | Courtiers | 31 annuaires, sites de recherche de personnes, registres et services de reconnaissance faciale, avec les liens de retrait et un rappel pour revérifier ; vérification à la chaîne, un site après l’autre, réponse au clavier |
 | Fuites | Suivi des fuites de données, liste publique des fuites connues (Have I Been Pwned) comparée à tes comptes sur ton appareil, et test de mot de passe (seuls 5 caractères de son empreinte sont envoyés) |
 | Nettoyer une photo | Ce qu’une photo révèle (position GPS, date, appareil, numéro de série, auteur) et une copie propre, vérifiée, sans aucune métadonnée |
@@ -121,6 +122,7 @@ Ombre s’ouvre en thème sombre. Le bouton soleil / lune passe en clair ; **Ré
 
 - Devenir totalement invisible est impossible : ta banque, ton opérateur, l’administration et les données déjà fuitées existent. Ombre sert à réduire ce qui est accessible facilement.
 - Ombre ne fouille pas internet à ta place : elle prépare les recherches et les courriers, tu les lances. Une recherche automatique demanderait un serveur qui recevrait tes informations.
+- Ombre ne retrouve pas une personne à partir d’un numéro ou d’une adresse. L’écran « Mon numéro » sert à vérifier les tiens : une recherche automatique servirait aussi bien à un harceleur.
 - Les liens de retrait des courtiers changent souvent. Chaque fiche accepte une note, et tu peux ajouter tes propres sites. Sur GitHub, un contrôle automatique vérifie les liens d’Ombre une fois par mois (voir [Tests](#tests)).
 - L’indice d’exposition est une estimation fondée sur ce que tu renseignes, pas une mesure exacte.
 - **Archives :** Facebook, Instagram, Google et Apple changent leurs formats sans prévenir. Ombre repose sur des indices (noms de fichiers et de champs) et a été testé sur des archives construites d’après leurs formats connus, pas encore sur de vraies archives. Si une rubrique manque, ouvre une issue en décrivant les noms de fichiers (sans données personnelles).
@@ -159,6 +161,7 @@ Aucune dépendance, aucune étape de compilation : du HTML, du CSS et du JavaScr
 | `js/views.js` | Les écrans principaux, la courbe de l’indice |
 | `js/photos.js` | Lecture des métadonnées (EXIF, XMP, PNG, WebP) et copie nettoyée |
 | `js/alias.js` | Carnet d’alias et journal du spam |
+| `js/phone.js` | Ce que ton numéro révèle (les services sont dans `CATALOG.phoneChecks`, `js/catalog.js`) |
 | `js/demo.js` | Profil fictif du mode démo |
 | `js/links.js` | Nettoyeur de liens |
 | `js/mail.js` | Analyseur d’e-mails (MIME, en-têtes, pistage, hameçonnage) |

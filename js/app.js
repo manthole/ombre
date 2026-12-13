@@ -7,6 +7,7 @@ const NAV = [
   { sep: 'Exposition' },
   { id: 'identite', label: 'Mon identité', icon: 'id' },
   { id: 'recherche', label: 'Recherche', icon: 'search' },
+  { id: 'numero', label: 'Mon numéro', icon: 'phone' },
   { id: 'courtiers', label: 'Courtiers', icon: 'broker' },
   { id: 'fuites', label: 'Fuites', icon: 'leak' },
   { sep: 'Accès' },
@@ -345,6 +346,15 @@ const Changes = {
       openEditor('findings', null, { identifierId: iid, title: d ? `${d.label} — ${ident.value}` : '' });
     }
   },
+  'phone-status'(el) {
+    const [iid, cid] = el.dataset.key.split(':');
+    const ident = Store.get('identifiers', iid), c = CATALOG.phoneChecks.find(x => x.id === cid);
+    if (!ident || !c) return;
+    if (el.value === 'todo') delete Store.state.phoneChecks[el.dataset.key];
+    else Store.state.phoneChecks[el.dataset.key] = { status: el.value, checkedAt: todayISO() };
+    Store.log(`${c.name}, numéro ${ident.value} : ${optLabel(CATALOG.phoneStatuses, el.value).toLowerCase()}`, el.value === 'hidden' ? 'ok' : el.value === 'visible' ? 'warn' : 'info');
+    App.refresh();
+  },
   'finding-status'(el) {
     const f = Store.get('findings', el.dataset.id);
     if (!f) return;
@@ -587,6 +597,8 @@ const Actions = {
     toast(n ? `${plural(n, 'identifiant')} ajouté${n > 1 ? 's' : ''}` : 'Rien de nouveau à ajouter', n ? 'ok' : 'info');
   },
   'search-id'(el) { Store.ui.searchId = el.dataset.id; location.hash = '#/recherche'; },
+  'pick-phone'(el) { Store.ui.phoneId = el.dataset.id; App.renderView(false); },
+  'add-phone'() { openEditor('identifiers', null, { type: 'telephone' }); },
   'pick-id'(el) { Store.ui.searchId = el.dataset.id; App.renderView(false); },
   'add-finding'(el) { openEditor('findings', null, { identifierId: el.dataset.id }); },
 

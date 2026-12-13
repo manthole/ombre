@@ -67,6 +67,11 @@ const PAYS = {
     entreprise: [['Annuaire des entreprises (État)', 'https://annuaire-entreprises.data.gouv.fr'], ['Pappers', 'https://www.pappers.fr'], ['Societe.com', 'https://www.societe.com']],
   },
 
+  /* Services nationaux ajoutés à l’écran « Ce que ton numéro révèle ». */
+  numero: [
+    { id: 'wero', name: 'Wero (paiement entre particuliers)', shows: 'Si ton numéro y est inscrit, ton nom s’affiche en partie à la personne qui veut t’envoyer de l’argent.', hide: 'Si tu ne t’en sers pas, désactive Wero ou retires-en ton numéro dans l’application de ta banque.', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F39900', link: 'Fiche Service-Public', checked: '2026-12-14' },
+  ],
+
   /* Assistant de suppression : services du pays (liens contrôlés). */
   suppression: {
     'Ameli': { url: 'https://www.ameli.fr/', noDelete: true, steps: 'Compte lié à ton assurance maladie : il ne peut pas être supprimé. Protège-le plutôt avec un mot de passe unique.', checked: '2026-11-27' },

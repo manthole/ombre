@@ -22,6 +22,8 @@ function demoState() {
   const done = { 'demo-i1': ['found', 'clean', 'clean', 'found', 'clean', 'clean', 'handled'], 'demo-i2': ['clean', 'found', 'clean'], 'demo-i4': ['found', 'clean'], 'demo-i5': ['found'] };
   for (const [id, sts] of Object.entries(done)) sts.forEach((st, i) => { s.searches[`${id}:${i}`] = { status: st, checkedAt: ago(30 - i) }; });
 
+  for (const [id, st] of [['whatsapp', 'visible'], ['telegram', 'hidden'], ['facebook', 'visible'], ['snapchat', 'none'], ['linkedin', 'hidden']]) s.phoneChecks['demo-i4:' + id] = { status: st, checkedAt: ago(15) };
+
   s.findings = [
     { id: 'demo-f1', title: 'Adresse et téléphone sur un annuaire en ligne', url: 'https://www.example.com/annuaire/camille-martin-lyon', identifierId: 'demo-i1', source: 'courtier', severity: 'high', status: 'open', note: '' },
     { id: 'demo-f2', title: 'Ancien CV en PDF avec mon numéro', url: 'https://example.org/documents/cv-camille-martin.pdf', identifierId: 'demo-i4', source: 'document', severity: 'medium', status: 'requested', note: '', updatedAt: at(12) },

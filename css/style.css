@@ -406,6 +406,11 @@ a.kpi:hover { border-color: var(--accent); text-decoration: none; }
 .dork.st-clean { border-left-color: var(--ok); }
 .dork.st-found { border-left-color: var(--bad); }
 .dork.st-handled { border-left-color: var(--info); }
+.dork.ph-hidden { border-left-color: var(--ok); }
+.dork.ph-visible { border-left-color: var(--bad); }
+.dork h3, .dork-main p { margin: 0; }
+.dork-main p { margin-top: 4px; max-width: 78ch; }
+a.chip:hover { border-color: var(--accent); text-decoration: none; }
 .dork-main { flex: 1 1 320px; min-width: 0; }
 .dork-label { font-weight: 600; font-size: .9rem; }
 .dork-q { display: block; margin-top: 3px; color: var(--muted); word-break: break-word; font-size: .8rem; }

@@ -859,6 +859,56 @@ test('Recherche globale : écrans, données, sans accents ni majuscules', () => 
   Store.state = null; Store.status = 'new';
 });
 
+/* ---------- Ce que ton numéro révèle ---------- */
+
+test('Mon numéro : comptes, e-mails et fuites reliés, sans jamais mettre le numéro dans un lien', () => {
+  const s = sampleState();
+  const tel = s.identifiers.find(i => i.type === 'telephone');
+  s.accounts.push({ id: 'a4', name: 'Messagerie', category: 'messagerie', login: tel.id, data: ['contacts'], mfa: 'app', pwUnique: 'yes', action: 'keep' },
+    { id: 'a5', name: 'Boutique', category: 'ecommerce', login: 'i2', data: ['telephone'], mfa: 'app', pwUnique: 'yes', action: 'keep' },
+    { id: 'a6', name: 'Supprimé', category: 'autre', login: tel.id, data: ['telephone'], action: 'deleted' });
+  s.breaches.push({ id: 'b2', service: 'Opérateur', identifierId: '', exposed: ['telephone'], status: 'resolved' });
+  const l = phoneLinks(s, tel);
+  eq([l.login, l.know, l.breaches].map(x => x.map(y => y.name || y.service)), [['Messagerie'], ['Boutique'], ['Opérateur']]);
+  eq(l.emails.map(i => i.value), ['camille@exemple.fr'], 'adresse reliée par un compte qui connaît le numéro');
+  const prev = Store.state; Store.state = s;
+  const html = Views.numero.render(s); Store.state = prev;
+  ok(html.includes('Boutique') && html.includes('camille@exemple.fr') && !html.includes('Supprimé'), 'écran');
+  const digits = tel.value.replace(/\D/g, '').slice(1);
+  for (const m of html.match(/href="[^"]*"/g)) ok(!m.replace(/\D/g, '').includes(digits), 'numéro dans un lien : ' + m);
+  ok(Views.numero.render(defaultState()).includes('add-phone'), 'sans numéro : propose d’en ajouter un');
+});
+
+test('Mon numéro : indice, tâches, rappel, suppression et sauvegarde', () => {
+  for (const c of CATALOG.phoneChecks) ok(/^[a-z]+$/.test(c.id) && c.name && c.shows && c.hide && (!c.url || /^https:/.test(c.url)), `fiche ${c.id}`);
+  eq(new Set(CATALOG.phoneChecks.map(c => c.id)).size, CATALOG.phoneChecks.length, 'identifiants uniques');
+  const s = sampleState(), tel = s.identifiers.find(i => i.type === 'telephone'), n = CATALOG.phoneChecks.length;
+  eq(Analysis.phoneProgress(s, s.identifiers[0]).total, 0, 'seulement les numéros');
+  eq(Analysis.phoneProgress(s, tel), { total: n, done: 0, visible: 0, oldest: null });
+  const raw = () => Analysis.score(s).raw, todo = raw();
+  const all = (status, at) => { for (const c of CATALOG.phoneChecks) s.phoneChecks[`${tel.id}:${c.id}`] = { status, checkedAt: at }; };
+  const tasks = () => Analysis.tasks(s).filter(t => t.view === 'numero');
+  eq(tasks().map(t => t.title), [`Vérifier ce que révèle le ${tel.value}`]);
+  all('visible', todayISO()); const visible = raw();
+  eq(tasks().length, n, 'une tâche par service où il est visible');
+  all('hidden', todayISO()); const hidden = raw();
+  ok(hidden < todo && hidden < visible, 'cacher son numéro fait baisser l’indice');
+  eq(tasks().length, 0, 'rien à faire juste après');
+  all('hidden', addDays(todayISO(), -200));
+  eq(tasks().map(t => t.due), [addDays(todayISO(), -20)], 'rappel au bout de 180 jours');
+  s.phoneChecks[`${tel.id}:signal`] = { status: 'inconnu' };
+  eq(Analysis.phoneProgress(s, tel).done, n - 1, 'un statut inconnu compte comme à vérifier');
+  eq(Object.keys(migrate(JSON.parse(JSON.stringify(s))).phoneChecks).length, n, 'gardé dans une sauvegarde');
+  eq(migrate({ identifiers: [] }).phoneChecks, {}, 'ancien coffre sans cette rubrique');
+  const refresh = App.refresh; App.refresh = () => {};
+  Store.state = s; Store.status = 'ready'; Store.demo = true;
+  deleteWithUndo('identifiers', tel.id, 'numéro');
+  eq(Object.keys(s.phoneChecks), [], 'résultats effacés avec le numéro');
+  lastUndo.run();
+  eq(Object.keys(s.phoneChecks).length, n, 'et rétablis avec lui');
+  Store.demo = false; Store.state = null; Store.status = 'new'; App.refresh = refresh;
+});
+
 /* ---------- Annuler une suppression ---------- */
 
 test('Annuler : l’élément revient à sa place, avec son avancement', () => {

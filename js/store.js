@@ -56,7 +56,7 @@ function defaultState() {
     createdAt: new Date().toISOString(),
     settings: { engine: 'google', theme: 'dark', autolockMin: 15, recheckDays: 90, showJourney: true, hideEvidence: false },
     profile: { firstName: '', lastName: '', email: '', phone: '', address: '', city: '' },
-    identifiers: [], searches: {}, findings: [],
+    identifiers: [], searches: {}, phoneChecks: {}, findings: [],
     brokers: {}, customBrokers: [],
     accounts: [], persons: [], devices: [], breaches: [], requests: [],
     aliases: [], spam: [], imports: [], evidence: [],
@@ -66,6 +66,9 @@ function defaultState() {
     history: [],
   };
 }
+
+/* Résultats rangés par identifiant (clé « id:élément ») : ils suivent l’identifiant quand on le supprime ou le rétablit. */
+const BY_IDENT = ['searches', 'phoneChecks'];
 
 /* Nettoyage des données chargées ou importées : une sauvegarde modifiée à la main ou piégée
    ne doit ni casser l'affichage, ni introduire de clés spéciales (__proto__…), ni d'objets inattendus. */
@@ -108,7 +111,7 @@ function migrate(data) {
       return item;
     });
   }
-  for (const k of ['searches', 'brokers', 'checklist']) {
+  for (const k of ['searches', 'phoneChecks', 'brokers', 'checklist']) {
     const m = isObj(src[k]) ? src[k] : {};
     for (const key of Object.keys(m)) if (!BAD_KEYS.has(key) && KEY_RE.test(key) && isObj(m[key])) d[k][key] = cleanFlat(m[key], false);
   }
@@ -361,7 +364,7 @@ const Store = {
   remove(coll, id, label) {
     this.state[coll] = this.state[coll].filter(x => x.id !== id);
     if (coll === 'identifiers') {
-      for (const k of Object.keys(this.state.searches)) if (k.startsWith(id + ':')) delete this.state.searches[k];
+      for (const m of BY_IDENT) for (const k of Object.keys(this.state[m])) if (k.startsWith(id + ':')) delete this.state[m][k];
     }
     if (label) this.log(`Supprimé : ${label}`, 'warn');
     this.save();

@@ -61,6 +61,7 @@ const ICONS = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   zap: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  phone: '<path d="M6.5 3H9l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v2.5A3.5 3.5 0 0 1 17.5 21 14.5 14.5 0 0 1 3 6.5 3.5 3.5 0 0 1 6.5 3z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
@@ -169,13 +170,13 @@ function deleteWithUndo(coll, id, label, quiet) {
   const index = arr ? arr.findIndex(x => x.id === id) : -1;
   if (index < 0) return false;
   const item = arr[index];
-  const searches = coll === 'identifiers' ? Object.fromEntries(Object.entries(Store.state.searches).filter(([k]) => k.startsWith(id + ':'))) : null;
+  const results = coll === 'identifiers' ? BY_IDENT.map(m => [m, Object.entries(Store.state[m]).filter(([k]) => k.startsWith(id + ':'))]) : [];
   Store.remove(coll, id, quiet ? undefined : label);
   if (typeof App !== 'undefined') App.refresh();
   toastAction(quiet ? 'Supprimé.' : `Supprimé : ${label}.`, 'Annuler', () => {
     if (Store.status !== 'ready' || !Store.state[coll] || Store.get(coll, id)) return;
     Store.state[coll].splice(Math.min(index, Store.state[coll].length), 0, item);
-    if (searches) Object.assign(Store.state.searches, searches);
+    for (const [m, list] of results) for (const [k, v] of list) Store.state[m][k] = v;
     if (!quiet) Store.log(`Restauré : ${label}`, 'ok');
     if (typeof App !== 'undefined') App.refresh();
     toast('Suppression annulée');
