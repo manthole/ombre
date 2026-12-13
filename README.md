@@ -47,7 +47,7 @@ Ombre est conçue pour tous les navigateurs actuels : **Firefox, Chrome, Edge, S
 |---|---|---|
 | Firefox | 154 | Parcours complet (24 vérifications, avec de vrais fichiers Word, PDF, photo et archive) et 52 tests réussis |
 | Tor Browser (base Firefox ESR) | 128 | Parcours complet (24 vérifications) et 52 tests réussis |
-| Chrome | 158 | Parcours automatique (19 vérifications, dont téléphone 375 px et version installable) et 53 tests réussis |
+| Chrome | 158 | Parcours automatique (21 vérifications, dont deux onglets, téléphone 375 px et version installable) et 57 tests réussis |
 | Edge | 155 | Parcours automatique (19 vérifications) et 52 tests réussis |
 | Safari (Mac, iPhone) | — | Pas encore testé dans Safari lui-même ; son moteur (WebKit) réussit le parcours automatique et les tests sur GitHub |
 
@@ -127,6 +127,7 @@ Ombre s’ouvre en thème sombre. Le bouton soleil / lune passe en clair ; **Ré
 - **Documents :** les anciens formats (.doc, .xls, .ppt) ne sont pas pris en charge. Pour un PDF dont les informations sont compressées, le nettoyage peut être incomplet, et Ombre le signale.
 - **Fuites connues :** la liste ne contient que les fuites publiées par Have I Been Pwned (licence CC BY 4.0). Un compte reconnu par le nom du site n’est pas forcément concerné : vérifie, puis note-le.
 - **Suppression de comptes :** les pages des services changent ; chaque lien affiche la date de son dernier contrôle, et le contrôle mensuel signale ceux qui ne marchent plus.
+- **Plusieurs onglets :** Ombre peut être ouverte dans plusieurs onglets du même navigateur. Chacun reprend les changements des autres et n’écrit que s’il a lui-même modifié quelque chose. Si le mot de passe change ou si tout est effacé dans un onglet, les autres se verrouillent ou se vident.
 - **Journal de preuves :** les images sont gardées allégées, dans la limite du stockage du navigateur (environ 5 Mo) ; garde toujours les originaux.
 
 ## Avertissement

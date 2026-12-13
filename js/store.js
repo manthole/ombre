@@ -27,9 +27,9 @@ const Vault = {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   },
-  async encrypt(key, obj) {
+  async encrypt(key, obj, json = JSON.stringify(obj)) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(json));
     return { iv: b64.enc(iv), ct: b64.enc(ct) };
   },
   async decrypt(key, iv, ct) {
@@ -123,6 +123,29 @@ function migrate(data) {
   return d;
 }
 
+/* Réunit deux versions du coffre modifiées chacune de leur côté, à partir de leur dernière version commune (base).
+   Chaque fiche, et chaque champ, garde la version qui a changé. Les deux ont changé : « mine » l’emporte.
+   Une fiche supprimée d’un côté et modifiée de l’autre est gardée : on ne perd jamais une saisie. */
+function merge3(base, mine, theirs) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(mine, base) || same(mine, theirs)) return theirs;
+  if (same(theirs, base)) return mine;
+  if (isObj(mine) && isObj(theirs)) {
+    const b = isObj(base) ? base : {}, out = {};
+    for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+      const v = merge3(b[k], mine[k], theirs[k]);
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    const index = a => new Map((Array.isArray(a) ? a : []).map(x => [(isObj(x) && (x.id || x.d)) || JSON.stringify(x), x]));
+    const b = index(base), m = index(mine), t = index(theirs);
+    return [...new Set([...t.keys(), ...m.keys()])].map(k => merge3(b.get(k), m.get(k), t.get(k))).filter(x => x !== undefined);
+  }
+  return mine === undefined ? theirs : mine;
+}
+
 const Store = {
   state: null,
   status: 'new', // new | locked | ready
@@ -132,7 +155,11 @@ const Store = {
   storageOk: true,
   ui: {},
   demo: false, // mode démo : données fictives en mémoire, jamais enregistrées
+  onExternal: null, // prévient l’application quand un autre onglet a changé le coffre : 'data', 'locked' ou 'new'
   _queued: false, _chain: Promise.resolve(),
+  // Dernière version du coffre lue ou écrite par cet onglet : texte stocké, contenu et clé. Sert à savoir si l’onglet a
+  // quelque chose à enregistrer, et si un autre onglet a écrit entre-temps.
+  _raw: null, _saved: null, _savedKey: null, _gen: 0,
 
   readRaw() {
     try { return localStorage.getItem(STORAGE_KEY); } catch (e) { this.storageOk = false; return null; }
@@ -143,6 +170,8 @@ const Store = {
 
   init() {
     const raw = this.readRaw();
+    this.forget();
+    this.encrypted = false; this.envelope = null; this._raw = raw;
     if (!raw) { this.status = 'new'; return; }
     let obj;
     try { obj = JSON.parse(raw); } catch (e) {
@@ -151,8 +180,11 @@ const Store = {
       return;
     }
     if (obj && obj.enc) { this.encrypted = true; this.envelope = obj; this.status = 'locked'; }
-    else { this.state = migrate(obj && obj.data); this.status = 'ready'; }
+    else { this.state = migrate(obj && obj.data); this._saved = JSON.stringify(this.state); this.status = 'ready'; }
   },
+
+  /* Retire de la mémoire tout ce qui est lisible. */
+  forget() { this.state = null; this.key = null; this._saved = null; this._savedKey = null; },
 
   async start(pw) {
     this.state = defaultState();
@@ -164,16 +196,17 @@ const Store = {
 
   async unlock(pw) {
     try {
+      await this.sync(); // un autre onglet a pu modifier le coffre depuis le verrouillage
+      if (this.status !== 'locked') return true;
       const env = this.envelope;
       const { key, data } = await Vault.open(pw, env);
       this.key = key; this.salt = b64.dec(env.salt); this.iter = Math.min(Math.max(Number(env.iter) || PBKDF2_ITER, 100000), 2000000);
       this.state = migrate(data);
+      this._saved = this.storageOk ? JSON.stringify(this.state) : null; this._savedKey = key;
       this.status = 'ready';
       if (this.iter < PBKDF2_ITER) {
         // Coffre créé avec moins d’itérations : nouvelle clé, plus résistante, avec le même mot de passe.
-        this.salt = crypto.getRandomValues(new Uint8Array(16));
-        this.iter = PBKDF2_ITER;
-        this.key = await Vault.deriveKey(pw, this.salt, this.iter);
+        await this.newKey(pw);
         this.log('Chiffrement renforcé (600 000 itérations)', 'ok');
         await this.saveNow();
       }
@@ -186,10 +219,15 @@ const Store = {
     this.status = 'ready'; this.encrypted = false; this.key = null; this.demo = true; this.ui = {};
   },
 
+  /* Clé, sel et itérations changent ensemble : un enregistrement pendant le calcul de la clé ne doit pas mélanger les deux. */
+  async newKey(pw) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await Vault.deriveKey(pw, salt, PBKDF2_ITER);
+    this.salt = salt; this.iter = PBKDF2_ITER; this.key = key;
+  },
+
   async setPassword(pw) {
-    this.salt = crypto.getRandomValues(new Uint8Array(16));
-    this.iter = PBKDF2_ITER;
-    this.key = await Vault.deriveKey(pw, this.salt, this.iter);
+    await this.newKey(pw);
     this.encrypted = true;
     this.log('Mot de passe maître défini : données chiffrées', 'ok');
     await this.saveNow();
@@ -204,7 +242,8 @@ const Store = {
   async lock() {
     if (!this.encrypted) return;
     await this.saveNow();
-    this.state = null; this.key = null; this.status = 'locked';
+    if (this.status !== 'ready') return; // verrouillé ou effacé entre-temps par un autre onglet
+    this.forget(); this.status = 'locked';
   },
 
   /* Enregistre tout de suite, chiffrement compris, sans attendre : un chiffrement lancé pendant la fermeture
@@ -216,26 +255,90 @@ const Store = {
     return this.saveNow();
   },
 
+  /* N’écrit que si cet onglet a vraiment changé quelque chose, et jamais par-dessus une version écrite par un autre onglet. */
   saveNow() {
     this._chain = this._chain.then(async () => {
       this._queued = false;
-      if (!this.state || this.demo) return;
-      let env;
-      if (this.encrypted && this.key) {
-        const { iv, ct } = await Vault.encrypt(this.key, this.state);
-        env = { enc: true, v: 1, salt: b64.enc(this.salt), iter: this.iter, iv, ct };
-        this.envelope = env;
-      } else {
-        env = { enc: false, v: 1, data: this.state };
+      for (;;) {
+        await this._pull();
+        if (!this.state || this.demo) return;
+        const json = JSON.stringify(this.state), key = this.key, gen = this._gen;
+        if (json === this._saved && key === this._savedKey) return;
+        let env = { enc: false, v: 1, data: this.state };
+        if (this.encrypted && key) {
+          const salt = b64.enc(this.salt), iter = this.iter;
+          const { iv, ct } = await Vault.encrypt(key, null, json);
+          if (gen !== this._gen) return; // tout a été effacé pendant le chiffrement
+          env = { enc: true, v: 1, salt, iter, iv, ct };
+        }
+        if (this._changed() !== undefined) continue; // un autre onglet vient d’écrire : on reprend avec sa version
+        if (env.enc) this.envelope = env;
+        const raw = JSON.stringify(env);
+        if (this.writeRaw(raw)) { this._raw = raw; if (this.state) { this._saved = json; this._savedKey = key; } }
+        else if (typeof toast === 'function') toast('Enregistrement impossible : le stockage du navigateur est bloqué ou plein. Exporte une sauvegarde.', 'err');
+        return;
       }
-      if (!this.writeRaw(JSON.stringify(env)) && typeof toast === 'function') toast('Enregistrement impossible : le stockage du navigateur est bloqué ou plein. Exporte une sauvegarde.', 'err');
     }).catch(err => { console.error(err); });
     return this._chain;
   },
 
+  /* Reprend les changements faits dans un autre onglet. */
+  sync() {
+    this._chain = this._chain.then(() => this._pull()).catch(err => { console.error(err); });
+    return this._chain;
+  },
+
+  /* Texte écrit par un autre onglet depuis notre dernière lecture (null : effacé), sinon undefined. */
+  _changed() {
+    try { const raw = localStorage.getItem(STORAGE_KEY); return raw === this._raw ? undefined : raw; } catch (e) { return undefined; }
+  },
+
+  async _pull() {
+    const raw = this.demo ? undefined : this._changed();
+    if (raw === undefined) return;
+    const tell = (kind, unsaved) => { if (this.onExternal) this.onExternal(kind, !!unsaved); };
+    if (this.status !== 'ready') {
+      const before = this.status;
+      this.init();
+      if (this.status !== before) tell(this.status === 'ready' ? 'data' : this.status);
+      return;
+    }
+    if (raw === null) { this.wipe(); return tell('new'); }
+    let env = null;
+    try { env = JSON.parse(raw); } catch (e) { /* illisible */ }
+    if (!isObj(env)) { this._raw = raw; this._saved = null; return; } // contenu abîmé : notre version, saine, le remplacera
+    let data = env.data;
+    if (env.enc) {
+      try { data = await Vault.decrypt(this._savedKey, b64.dec(env.iv), b64.dec(env.ct)); } catch (e) { data = null; }
+    }
+    if (!this.state) return;
+    const unsaved = JSON.stringify(this.state) !== this._saved;
+    this._raw = raw;
+    if (env.enc && !data) { // mot de passe changé ailleurs : sans la nouvelle clé, cet onglet ne peut plus rien lire ni écrire
+      this.forget(); this.encrypted = true; this.envelope = env; this.status = 'locked';
+      return tell('locked', unsaved);
+    }
+    const theirs = migrate(data);
+    let next = theirs;
+    if (unsaved) {
+      next = merge3(this._saved ? JSON.parse(this._saved) : null, this.state, theirs);
+      next.log.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+      next = migrate(next);
+    }
+    Object.assign(this.state, next); // même objet : les fenêtres ouvertes gardent une référence valable
+    this._saved = JSON.stringify(unsaved ? theirs : this.state);
+    if (this.key === this._savedKey) { // sauf si cet onglet est lui-même en train de changer le mot de passe
+      if (env.enc) this.envelope = env;
+      else { this.key = null; this.salt = null; this.encrypted = false; this.envelope = null; }
+    }
+    if (!env.enc) this._savedKey = null;
+    tell('data', unsaved);
+  },
+
   wipe() {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* rien */ }
-    this.state = null; this.key = null; this.encrypted = false; this.envelope = null; this.status = 'new'; this.ui = {};
+    this._gen++; this._raw = null;
+    this.forget(); this.encrypted = false; this.envelope = null; this.status = 'new'; this.ui = {};
   },
 
   log(msg, kind = 'info') {

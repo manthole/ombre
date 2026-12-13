@@ -183,6 +183,13 @@ function deleteWithUndo(coll, id, label, quiet) {
   return true;
 }
 
+/* Ferme d’un coup toutes les fenêtres (verrouillage, sortie rapide) et rend la page de nouveau utilisable. */
+function closeModals() {
+  for (const m of $$('.modal-wrap')) m.remove();
+  const appRoot = document.getElementById('app');
+  if (appRoot) appRoot.inert = false;
+}
+
 /* Fenêtres modales. */
 function openModal({ title, body, footer = '', wide = false, onMount, onClose }) {
   const wrap = document.createElement('div');

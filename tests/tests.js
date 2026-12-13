@@ -361,7 +361,7 @@ test('Coffre : 600 000 itérations, et un ancien coffre (310 000) est renforcé 
 });
 
 test('Coffre : une modification est enregistrée tout de suite, et une rafale ne fait qu’un enregistrement', async () => {
-  localStorage.removeItem(STORAGE_KEY);
+  Store.wipe();
   const PW = 'phrase-de-test-ombre';
   Store.state = sampleState(); Store.demo = false; Store.encrypted = true; Store.status = 'ready';
   Store.salt = crypto.getRandomValues(new Uint8Array(16)); Store.iter = 1000;
@@ -378,9 +378,95 @@ test('Coffre : une modification est enregistrée tout de suite, et une rafale ne
     eq(writes, 1, '20 modifications d’affilée : un seul enregistrement');
   } finally {
     Store.writeRaw = write;
-    localStorage.removeItem(STORAGE_KEY);
-    Store.state = null; Store.key = null; Store.encrypted = false; Store.envelope = null; Store.status = 'new';
+    Store.wipe();
   }
+});
+
+/* Un deuxième onglet : mêmes fonctions, même stockage, mémoire séparée. */
+const otherTab = () => { const t = Object.assign({}, Store, { ui: {}, _chain: Promise.resolve(), _queued: false, onExternal: null }); t.init(); return t; };
+const values = t => t.state.identifiers.map(x => x.value).sort();
+const addId = (t, value) => t.upsert('identifiers', { type: 'pseudo', value }, value);
+
+test('Deux onglets : un onglet ancien ne réécrit rien s’il n’a rien changé, et chacun garde les ajouts de l’autre', async () => {
+  for (const pw of ['phrase-de-test-ombre', '']) {
+    Store.wipe();
+    await Store.start(pw);
+    addId(Store, 'commun'); await Store._chain;
+    const B = otherTab();
+    if (pw) ok(await B.unlock(pw), 'deuxième onglet déverrouillé');
+    addId(Store, 'ajout A'); await Store._chain;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    await B.saveNow(); // onglet B masqué ou fermé
+    eq(localStorage.getItem(STORAGE_KEY), raw, 'B n’a rien changé : il ne doit rien écrire');
+    eq(values(B), ['ajout A', 'commun'], 'B a repris l’ajout de A');
+    // Les deux modifient en même temps, sans s’être vus
+    addId(Store, 'A2'); addId(B, 'B2');
+    const common = B.state.identifiers.find(x => x.value === 'commun');
+    B.upsert('identifiers', Object.assign({}, common, { note: 'note de B' }));
+    await Promise.all([Store._chain, B._chain]); await Store.sync(); await B.sync();
+    eq(values(Store), ['A2', 'B2', 'ajout A', 'commun'], 'A a tout');
+    eq(values(B), values(Store), 'B a tout');
+    eq(Store.state.identifiers.find(x => x.value === 'commun').note, 'note de B', 'la modification de B est gardée');
+    Store.remove('identifiers', common.id, 'commun'); await Store._chain; await B.saveNow();
+    ok(!values(B).includes('commun'), 'une suppression est suivie, elle ne revient pas');
+    const C = otherTab(); if (pw) await C.unlock(pw);
+    eq(values(C), ['A2', 'B2', 'ajout A'], 'contenu réel du coffre');
+    const ats = C.state.log.map(e => e.at); eq(ats, ats.slice().sort().reverse(), 'journal dans l’ordre');
+  }
+  Store.wipe();
+});
+
+test('Deux onglets : un onglet resté verrouillé ouvre la version à jour', async () => {
+  Store.wipe();
+  await Store.start('phrase-de-test-ombre');
+  const B = otherTab(); // verrouillé, avec l’ancienne version en mémoire
+  addId(Store, 'ajout A'); await Store._chain;
+  ok(await B.unlock('phrase-de-test-ombre'));
+  eq(values(B), ['ajout A']);
+  Store.wipe();
+});
+
+test('Deux onglets : mot de passe changé, retiré ou données effacées dans l’autre onglet', async () => {
+  Store.wipe();
+  await Store.start('phrase-de-test-ombre');
+  const B = otherTab(); await B.unlock('phrase-de-test-ombre');
+  const told = []; B.onExternal = (kind, unsaved) => told.push(kind + (unsaved ? ' non enregistré' : ''));
+  addId(Store, 'secret A'); await Store.setPassword('nouvelle-phrase-ombre');
+  addId(B, 'perdu'); await B._chain;
+  eq(B.status, 'locked', 'sans la nouvelle clé, B se verrouille');
+  eq([B.state, B.key, B._saved, B._savedKey], [null, null, null, null], 'plus rien de lisible en mémoire');
+  ok(!(await B.unlock('phrase-de-test-ombre')), 'l’ancien mot de passe ne marche plus');
+  ok(await B.unlock('nouvelle-phrase-ombre'), 'le nouveau marche');
+  eq(values(B), ['secret A'], 'les données de A sont intactes');
+  // B change le mot de passe alors que A vient d’ajouter une fiche : les deux sont gardés
+  addId(Store, 'pendant'); await Store._chain;
+  await B.setPassword('troisieme-phrase-ombre');
+  const C = otherTab(); ok(await C.unlock('troisieme-phrase-ombre')); eq(values(C), ['pendant', 'secret A']);
+  // Chiffrement retiré dans C : B suit
+  await C.removePassword(); await B.sync();
+  eq([B.status, B.encrypted, B.key], ['ready', false, null]);
+  // Tout effacé dans C : B ne réécrit rien, même avec une modification en cours
+  C.wipe(); addId(B, 'fantôme'); await B.saveNow();
+  eq(localStorage.getItem(STORAGE_KEY), null, 'les données effacées ne reviennent pas');
+  eq([B.status, B.state], ['new', null]);
+  eq(told, ['locked non enregistré', 'data non enregistré', 'data', 'new']);
+  Store.wipe();
+});
+
+test('Coffre : effacer pendant un enregistrement, et stockage plein', async () => {
+  Store.wipe();
+  await Store.start('phrase-de-test-ombre');
+  addId(Store, 'en cours'); await Promise.resolve(); Store.wipe(); await Store._chain;
+  eq(localStorage.getItem(STORAGE_KEY), null, 'l’enregistrement en cours ne recrée pas le coffre');
+  await Store.start('phrase-de-test-ombre');
+  const write = Store.writeRaw;
+  Store.writeRaw = function () { this.storageOk = false; return false; };
+  try { addId(Store, 'non écrit'); await Store.lock(); } finally { Store.writeRaw = write; }
+  ok(await Store.unlock('phrase-de-test-ombre'));
+  eq(values(Store), ['non écrit'], 'verrouiller ne perd pas ce qui n’a pas pu être écrit');
+  await Store.saveNow();
+  const B = otherTab(); await B.unlock('phrase-de-test-ombre'); eq(values(B), ['non écrit'], 'écrit dès que c’est possible');
+  Store.wipe();
 });
 
 /* ---------- Mode démo ---------- */

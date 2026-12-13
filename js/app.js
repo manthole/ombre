@@ -54,8 +54,12 @@ const App = {
     document.addEventListener('input', onInput);
     for (const ev of ['pointerdown', 'keydown', 'scroll', 'touchstart']) document.addEventListener(ev, () => { this.lastActivity = Date.now(); }, { passive: true, capture: true });
     setInterval(() => this.checkAutolock(), 20000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && Store.status === 'ready') Store.saveNow(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') Store.sync(); else if (Store.status === 'ready') Store.saveNow(); });
     window.addEventListener('pagehide', () => { if (Store.status === 'ready') Store.saveNow(); });
+    // Ombre ouverte dans plusieurs onglets : chacun reprend aussitôt les changements des autres.
+    Store.onExternal = onExternalChange;
+    window.addEventListener('storage', e => { if (e.key === null || e.key === STORAGE_KEY) Store.sync(); });
+    for (const ev of ['focus', 'pageshow']) window.addEventListener(ev, () => Store.sync());
     if (window.matchMedia) {
       const mq = matchMedia('(prefers-color-scheme: dark)');
       const onScheme = () => { if (Store.ui.fp) Store.ui.fp = null; syncThemeButtons(); };
@@ -167,13 +171,13 @@ function quickExit() {
   if (exiting) return;
   exiting = true;
   const dest = privacyPrefs().sortie;
-  for (const m of $$('.modal-wrap')) m.remove();
+  closeModals();
   const root = document.getElementById('app');
   if (root) root.innerHTML = '';
   document.title = privacyPrefs().discret ? privacyPrefs().titre : 'Nouvel onglet';
   const go = () => location.replace(dest);
   if (Store.status === 'ready' && !Store.demo) {
-    Promise.race([Store.saveNow(), new Promise(r => setTimeout(r, 400))]).then(() => { Store.state = null; Store.key = null; go(); });
+    Promise.race([Store.saveNow(), new Promise(r => setTimeout(r, 400))]).then(() => { Store.forget(); go(); });
   } else go();
 }
 let escHits = [];
@@ -278,10 +282,28 @@ function renderLock(root) {
 }
 
 async function lockNow(msg) {
-  for (const m of $$('.modal-wrap')) m.remove();
+  closeModals();
   await Store.lock();
   App.render();
   if (msg) toast(msg, 'info');
+}
+
+/* Le coffre a été modifié, verrouillé ou effacé dans un autre onglet (Store a déjà repris la nouvelle version). */
+function onExternalChange(kind, unsaved) {
+  if (exiting) return;
+  const visible = document.visibilityState !== 'hidden';
+  if (kind === 'data') {
+    const f = document.activeElement;
+    const typing = visible && f && f.closest('#main') && f.matches('textarea, select, input:not([type=checkbox]):not([type=radio])');
+    if (!typing) { const y = window.scrollY; App.render(); window.scrollTo(0, y); } // ne pas effacer une saisie en cours
+    if (visible) toast('Données mises à jour depuis un autre onglet.', 'info');
+    return;
+  }
+  closeModals();
+  if (kind === 'new') { location.hash = ''; App.view = 'dashboard'; }
+  App.render();
+  toast(kind === 'new' ? 'Les données d’Ombre ont été effacées dans un autre onglet.'
+    : 'Le coffre a changé dans un autre onglet. Déverrouille-le pour continuer.' + (unsaved ? ' La dernière modification faite ici n’a pas pu être enregistrée.' : ''), unsaved ? 'err' : 'info');
 }
 
 /* ---------- Événements globaux ---------- */

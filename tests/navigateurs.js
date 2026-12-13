@@ -167,6 +167,42 @@ async function run(name) {
     await page.click('.toast-action button');
     await page.waitForFunction(() => document.querySelector('#main').innerText.includes('Camille Martin'), null, { timeout: 5000 });
   });
+  await step('Deux onglets : rien ne se perd, l’écran suit', page, async () => {
+    const second = await context.newPage();
+    const add = async (p, v) => {
+      await go(p, 'identite');
+      await p.click('[data-act="add"][data-coll="identifiers"]');
+      await p.fill('.modal input[name=f-value]', v);
+      await p.click('.modal [data-m=save]');
+    };
+    const open = async p => {
+      await p.goto(APP + '?onglet=' + Date.now());
+      await p.fill('#lock-form input[name=pw]', PW);
+      await p.click('#lock-form button[type=submit]');
+      await p.waitForSelector('.shell', { timeout: 60000 });
+    };
+    try {
+      await open(second);
+      await add(page, 'Ajout onglet A');
+      await add(second, 'Ajout onglet B');
+      await second.evaluate(() => Store._chain.then(() => true));
+      await page.evaluate(() => Store.sync().then(() => true));
+      await page.waitForFunction(() => document.querySelector('#main').innerText.includes('Ajout onglet B'), null, { timeout: 5000 });
+      await second.goto('about:blank');
+      await open(second);
+      const r = await second.evaluate(() => Store.state.identifiers.map(i => i.value).sort().join(', '));
+      return [r === 'Ajout onglet A, Ajout onglet B, Camille Martin', r];
+    } finally { await second.close(); }
+  });
+  await step('Verrouillage avec une fenêtre ouverte : le mot de passe reste accessible', page, async () => {
+    await page.keyboard.press('Control+K');
+    await page.waitForSelector('#pal-q');
+    await page.evaluate(() => lockNow());
+    await page.click('#lock-form input[name=pw]', { timeout: 5000 });
+    await page.fill('#lock-form input[name=pw]', PW);
+    await page.click('#lock-form button[type=submit]');
+    await page.waitForSelector('.shell', { timeout: 60000 });
+  });
   await step('Nettoyeur de photos : position trouvée, copie propre vérifiée', page, async () => {
     await go(page, 'photos');
     await page.setInputFiles('#photo-input', { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: jpeg });
