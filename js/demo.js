@@ -70,6 +70,7 @@ function demoState() {
     { id: 'demo-r2', org: 'Données Exemple SA', kind: 'acces', contact: 'privacy@example.org', details: '', idents: ['demo-i1', 'demo-i2'], sentAt: ago(25), status: 'answered', response: 'Liste reçue : nom, e-mail, centres d’intérêt.' },
     { id: 'demo-r3', org: 'Moteur de recherche', kind: 'dereferencement', contact: '', details: '- https://example.org/documents/cv-camille-martin.pdf', idents: ['demo-i1'], sentAt: '', status: 'draft', response: '' },
   ];
+  s.emergency = { banque: 'Au dos de la carte', operateur: '', assurance: '', contact: 'Sam', codes: 'Enveloppe dans le tiroir du bureau' };
   for (const g of CATALOG.checklist) g.items.slice(0, 2).forEach((it, i) => { s.checklist[it.id] = { done: true, at: ago(10 + i) }; });
 
   s.aliases = [

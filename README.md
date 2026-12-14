@@ -47,7 +47,7 @@ Ombre est conçue pour tous les navigateurs actuels : **Firefox, Chrome, Edge, S
 |---|---|---|
 | Firefox | 154 | Parcours complet (24 vérifications, avec de vrais fichiers Word, PDF, photo et archive) et 52 tests réussis |
 | Tor Browser (base Firefox ESR) | 128 | Parcours complet (24 vérifications) et 52 tests réussis |
-| Chrome | 158 | Parcours automatique (21 vérifications, dont deux onglets, téléphone 375 px et version installable) et 57 tests réussis |
+| Chrome | 158 | Parcours automatique (22 vérifications, dont deux onglets, téléphone 375 px et version installable) et 61 tests réussis |
 | Edge | 155 | Parcours automatique (19 vérifications) et 52 tests réussis |
 | Safari (Mac, iPhone) | — | Pas encore testé dans Safari lui-même ; son moteur (WebKit) réussit le parcours automatique et les tests sur GitHub |
 
@@ -89,6 +89,7 @@ Une version en ligne demande de faire confiance à la personne qui contrôle le 
 | Alias et spam | Une adresse par service : quand du spam arrive, Ombre désigne le service qui l’a vendue ou perdue et prépare le courrier « d’où tenez-vous mes données ? », qui ne cite que l’alias |
 | Appareils | Ajout rapide, verrouillage, chiffrement, mises à jour, partage de position, qui y a accès |
 | Mes archives | Lit l’archive de Facebook, Instagram, Google ou Apple : sessions et appareils connectés, applications reliées, entreprises qui transmettent tes données, annonceurs qui ont ta liste, centres d’intérêt, historique des positions ; prépare les demandes RGPD |
+| Plan d’urgence | Téléphone volé, compte piraté, arnaque bancaire, carte SIM détournée, usurpation d’identité, harcèlement : les étapes dans l’ordre, avec tes propres comptes, les numéros officiels et une fiche à imprimer |
 | Demandes RGPD | Courriers d’accès, d’effacement, d’opposition, de rectification, de déréférencement, d’origine des données, relances et plainte auprès de l’autorité (CNIL en France), avec échéances |
 | Checklist | 79 réglages concrets (Google, Apple, Android, réseaux sociaux, navigation, démarches en France) |
 | Journal de preuves | Incidents datés avec captures et empreinte SHA-256 du fichier d’origine, chiffrés, absents du reste d’Ombre ; dossier imprimable pour une association, un avocat ou une plainte |
@@ -123,6 +124,7 @@ Ombre s’ouvre en thème sombre. Le bouton soleil / lune passe en clair ; **Ré
 - Devenir totalement invisible est impossible : ta banque, ton opérateur, l’administration et les données déjà fuitées existent. Ombre sert à réduire ce qui est accessible facilement.
 - Ombre ne fouille pas internet à ta place : elle prépare les recherches et les courriers, tu les lances. Une recherche automatique demanderait un serveur qui recevrait tes informations.
 - Ombre ne retrouve pas une personne à partir d’un numéro ou d’une adresse. L’écran « Mon numéro » sert à vérifier les tiens : une recherche automatique servirait aussi bien à un harceleur.
+- Le plan d’urgence ne remplace ni la police, ni ta banque, ni un avocat. Les numéros et démarches viennent des fiches officielles, avec la date de leur lecture dans `js/pays/fr.js`.
 - Les liens de retrait des courtiers changent souvent. Chaque fiche accepte une note, et tu peux ajouter tes propres sites. Sur GitHub, un contrôle automatique vérifie les liens d’Ombre une fois par mois (voir [Tests](#tests)).
 - L’indice d’exposition est une estimation fondée sur ce que tu renseignes, pas une mesure exacte.
 - **Archives :** Facebook, Instagram, Google et Apple changent leurs formats sans prévenir. Ombre repose sur des indices (noms de fichiers et de champs) et a été testé sur des archives construites d’après leurs formats connus, pas encore sur de vraies archives. Si une rubrique manque, ouvre une issue en décrivant les noms de fichiers (sans données personnelles).
@@ -161,6 +163,7 @@ Aucune dépendance, aucune étape de compilation : du HTML, du CSS et du JavaScr
 | `js/views.js` | Les écrans principaux, la courbe de l’indice |
 | `js/photos.js` | Lecture des métadonnées (EXIF, XMP, PNG, WebP) et copie nettoyée |
 | `js/alias.js` | Carnet d’alias et journal du spam |
+| `js/urgence.js` | Plan d’urgence et fiche à imprimer (situations dans `CATALOG.urgences`, numéros et démarches du pays dans `PAYS.urgence`) |
 | `js/phone.js` | Ce que ton numéro révèle (les services sont dans `CATALOG.phoneChecks`, `js/catalog.js`) |
 | `js/demo.js` | Profil fictif du mode démo |
 | `js/links.js` | Nettoyeur de liens |

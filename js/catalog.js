@@ -138,6 +138,79 @@ CATALOG.phoneChecks = [
   { id: 'recup', name: '« Mot de passe oublié »', shows: 'Sur certains sites, cette page confirme qu’un compte existe avec ton numéro et affiche un morceau de ton adresse e-mail. Regarde ce qu’elle montre pour tes propres comptes, et arrête-toi avant de demander un code.', hide: 'Retire ton numéro des comptes où il n’est pas obligatoire, et préfère une application d’authentification ou une clé de sécurité au code par SMS.' },
 ].concat(PAYS.numero || []);
 
+/* « Plan d’urgence ». when : moment ; list : ce que le coffre ajoute (voir urgenceList), avant : phrase qui l’annonce ; info : ligne de la fiche.
+   discret : jamais imprimé ni cité ailleurs. Ne change jamais un id : il relie les étapes déjà cochées. */
+CATALOG.urgenceMoments = [['now', 'Tout de suite'], ['today', 'Dans la journée'], ['week', 'Dans la semaine']];
+CATALOG.urgenceInfos = [
+  ['banque', 'Opposition de ta banque', 'Numéro au dos de ta carte'],
+  ['operateur', 'Urgence de ton opérateur', 'Numéro pour suspendre la ligne'],
+  ['assurance', 'Assurance du téléphone', 'Téléphone et numéro de contrat'],
+  ['contact', 'Personne de confiance', 'Nom et numéro'],
+  ['codes', 'Où sont tes codes de secours', 'Ex. enveloppe dans le bureau'],
+];
+/* Pages officielles pour récupérer un compte (mêmes noms que CATALOG.accountPresets). */
+CATALOG.recuperation = {
+  'Google': 'https://accounts.google.com/signin/recovery',
+  'Apple': 'https://iforgot.apple.com/',
+  'Microsoft': 'https://account.live.com/acsr',
+  'Facebook': 'https://www.facebook.com/hacked',
+  'Instagram': 'https://www.instagram.com/hacked/',
+  'WhatsApp': 'https://faq.whatsapp.com/1131652977717250/',
+};
+CATALOG.urgences = [
+  { id: 'tel', name: 'Téléphone perdu ou volé', icon: 'device', hint: 'Le verrouiller, bloquer la ligne, sauver tes comptes', lead: 'Fais ces étapes depuis un autre appareil : celui d’un proche ou un ordinateur. Si tu l’empruntes, utilise une fenêtre de navigation privée et déconnecte-toi à la fin.', steps: [
+    { id: 'tel1', when: 'now', t: 'Localise le téléphone et verrouille-le', w: 'iPhone : marque-le comme perdu, aucun code de vérification n’est demandé. Android : choisis « Signaler comme égaré ». S’il a été volé, ne va pas le chercher : donne sa position à la police.', links: [['Localiser un iPhone', 'https://www.icloud.com/find'], ['Localiser un Android', 'https://www.google.com/android/find']] },
+    { id: 'tel2', when: 'now', t: 'Fais suspendre ta ligne par ton opérateur', w: 'Depuis ton espace client ou son numéro d’urgence. Les appels passés avant ta déclaration te seront facturés. Demande aussi une nouvelle carte SIM avec le même numéro.', info: 'operateur' },
+    { id: 'tel3', when: 'now', t: 'Préviens ta banque', w: 'Fais bloquer le paiement par téléphone, et ta carte si elle était avec. Son numéro est au dos de la carte ou sur son site.', info: 'banque' },
+    { id: 'tel4', when: 'now', t: 'Change tes mots de passe, en commençant par ta messagerie', w: 'Elle permet de réinitialiser tous les autres.', avant: 'Dans cet ordre :', list: 'prio' },
+    { id: 'tel5', when: 'today', t: 'Déconnecte le téléphone de tes comptes', w: 'Dans chaque compte important, rubrique « Sécurité » ou « Appareils ». Mais ne retire pas un iPhone de « Localiser » : ça enlèverait le verrouillage qui empêche de le revendre.', links: [['Appareils Google', 'https://myaccount.google.com/device-activity'], ['Compte Apple', 'https://account.apple.com/']] },
+    { id: 'tel6', when: 'today', t: 'Remets en marche tes codes de connexion', w: 'Les codes par SMS reviendront avec la nouvelle carte SIM. Pour une application d’authentification, utilise tes codes de secours.', info: 'codes', list: 'sms' },
+    { id: 'tel7', when: 'today', t: 'Récupère WhatsApp avec ta nouvelle carte SIM', w: 'T’inscrire à nouveau avec le même numéro déconnecte l’ancien téléphone.', links: [['Aide WhatsApp', 'https://faq.whatsapp.com/1007324800132703/']] },
+    { id: 'tel8', when: 'week', t: 'Méfie-toi des messages « ton téléphone a été retrouvé »', w: 'Un message qui demande ton code ou ton mot de passe pour le récupérer est une arnaque : le voleur veut le déverrouiller.' },
+  ] },
+  { id: 'compte', name: 'Compte piraté', icon: 'unlock', hint: 'Le reprendre et fermer la porte', lead: 'Utilise un appareil sûr, pas celui qui a pu être infecté. N’appelle aucun numéro trouvé dans un message ou une publicité.', steps: [
+    { id: 'compte1', when: 'now', t: 'Reprends la main sur le compte', w: 'Change son mot de passe. Si tu ne peux plus te connecter, passe par la page officielle de récupération.', list: 'recovery' },
+    { id: 'compte2', when: 'now', t: 'Protège ta messagerie, même si ce n’est pas elle', w: 'Avec elle, le pirate peut reprendre tout le reste. Change son mot de passe, puis celui de tes comptes importants.', avant: 'Dans cet ordre :', list: 'prio' },
+    { id: 'compte3', when: 'now', t: 'Déconnecte les autres appareils', w: 'Fais d’abord une capture d’écran des appareils et des connexions que tu ne reconnais pas : c’est une preuve.' },
+    { id: 'compte4', when: 'today', t: 'Défais ce que le pirate a pu changer', w: 'E-mail et numéro de récupération, double authentification, applications reliées. Dans ta messagerie, regarde aussi les règles de transfert et les filtres.' },
+    { id: 'compte5', when: 'today', t: 'Change ce mot de passe partout où tu l’utilises aussi', w: 'Un mot de passe différent pour chaque compte.', avant: 'Ceux que tu as notés comme réutilisés :', list: 'reused' },
+    { id: 'compte6', when: 'today', t: 'Active la double authentification', w: 'Avec une application ou une clé plutôt qu’un SMS, et range les codes de secours ailleurs que sur ton téléphone.', info: 'codes' },
+    { id: 'compte7', when: 'today', t: 'Préviens tes contacts', w: 'Le pirate peut leur demander de l’argent ou un code à ta place. Préviens-les par un autre moyen que ce compte.' },
+    { id: 'compte8', when: 'week', t: 'Surveille tes relevés bancaires', w: 'Si une carte ou un compte bancaire était enregistré, préviens ta banque dès aujourd’hui.', info: 'banque' },
+  ] },
+  { id: 'arnaque', name: 'J’ai donné mes codes ou ma carte', icon: 'zap', hint: 'Faux conseiller, faux colis, faux site', lead: 'Ça arrive à tout le monde, et chaque minute compte. Commence par la première étape.', steps: [
+    { id: 'arnaque1', when: 'now', t: 'Coupe l’échange', w: 'Raccroche et ne réponds plus. Ne valide rien dans ton application bancaire, même pour « annuler » une opération, et ne remets ta carte à personne.' },
+    { id: 'arnaque2', when: 'now', t: 'Appelle ta banque et fais opposition', w: 'Avec le numéro au dos de ta carte ou dans ton application, jamais celui d’un SMS ou d’un e-mail. Signale chaque opération frauduleuse et demande le blocage ou le retour des virements. Note le numéro d’opposition.', info: 'banque' },
+    { id: 'arnaque3', when: 'now', t: 'Change les mots de passe que tu as donnés', w: 'D’abord celui de ta banque, puis partout où tu utilises le même.', list: 'reused' },
+    { id: 'arnaque4', when: 'now', t: 'Si tu as installé une application ou laissé prendre la main', w: 'Coupe internet sur cet appareil et désinstalle l’application. Change tes mots de passe depuis un autre appareil.' },
+    { id: 'arnaque5', when: 'today', t: 'Garde toutes les preuves', w: 'Messages, numéros, adresse du site, relevés. Ne supprime rien, même si c’est désagréable à voir.' },
+    { id: 'arnaque6', when: 'week', t: 'Méfie-toi de la deuxième arnaque', w: 'Quelqu’un qui promet de récupérer ton argent contre des frais est un escroc, souvent le même.' },
+  ] },
+  { id: 'sim', name: 'Carte SIM détournée', icon: 'phone', hint: 'Plus de réseau sans raison, codes non demandés', lead: 'Le signe : ton téléphone perd le réseau sans raison. Quelqu’un a pu obtenir une carte SIM à ton numéro et reçoit tes appels et tes codes à ta place.', steps: [
+    { id: 'sim1', when: 'now', t: 'Appelle ton opérateur depuis un autre téléphone', w: 'Demande si une nouvelle carte SIM ou un changement d’opérateur vient d’être demandé, et fais-le annuler.', info: 'operateur' },
+    { id: 'sim2', when: 'now', t: 'Préviens ta banque', w: 'Dis-lui que ton numéro est détourné : elle doit cesser de lui envoyer des codes.', info: 'banque' },
+    { id: 'sim3', when: 'now', t: 'Sécurise ta messagerie et tes comptes importants', w: 'Change le mot de passe et retire ton numéro comme moyen de récupération.', list: 'prio' },
+    { id: 'sim4', when: 'today', t: 'Vérifie les comptes qui envoient un code par SMS', w: 'Cherche des connexions, des virements ou des bénéficiaires que tu ne reconnais pas.', list: 'sms' },
+    { id: 'sim5', when: 'week', t: 'Remplace les codes par SMS', w: 'Une application d’authentification ou une clé ne peut pas être détournée avec ta carte SIM.' },
+    { id: 'sim6', when: 'week', t: 'Demande à ton opérateur de mieux protéger ta ligne', w: 'Par exemple un mot de passe pour toute demande par téléphone, s’il le propose.' },
+  ] },
+  { id: 'identite', name: 'Usurpation d’identité', icon: 'id', hint: 'Quelqu’un utilise ton nom ou tes papiers', lead: 'Crédit, compte ou profil ouvert à ton nom : l’important est de laisser une trace écrite de chaque démarche.', steps: [
+    { id: 'identite1', when: 'now', t: 'Rassemble les preuves', w: 'Courriers, relevés, captures des faux profils avec leur adresse et la date. Garde tout dans un seul dossier.' },
+    { id: 'identite2', when: 'now', t: 'Préviens tes banques', w: 'Fais opposition si un moyen de paiement est utilisé, et demande-leur de surveiller toute nouvelle demande à ton nom.', info: 'banque' },
+    { id: 'identite3', when: 'today', t: 'Fais fermer les faux comptes', w: 'Signale chaque faux profil au site. S’il ne répond pas, envoie-lui une demande d’effacement.', links: [['Préparer une demande', '#/demandes']] },
+    { id: 'identite4', when: 'week', t: 'Réponds par écrit à ceux qui te réclament quelque chose', w: 'Joins une attestation sur l’honneur et une copie de ta plainte. Garde une copie de tout.' },
+    { id: 'identite5', when: 'week', t: 'Cherche par où tes données sont parties', w: 'Une fuite, un CV en ligne, une copie de pièce d’identité envoyée par e-mail.', links: [['Fuites', '#/fuites'], ['Recherche', '#/recherche']] },
+  ] },
+  { id: 'harcelement', discret: true, name: 'Harcèlement ou menaces', icon: 'shield', hint: 'Te mettre à l’abri et garder les preuves', lead: 'Ta sécurité passe avant tes comptes. Si cette personne peut voir ton téléphone ou ton ordinateur, fais ces démarches depuis un appareil sûr. Échap trois fois ferme Ombre aussitôt.', steps: [
+    { id: 'harc1', when: 'now', t: 'Mets-toi à l’abri', w: 'En danger immédiat, appelle les secours.' },
+    { id: 'harc2', when: 'now', t: 'Parles-en à une personne de confiance', w: 'Tu n’as pas à gérer ça seul·e. Un appel reste visible dans l’historique de ton téléphone : efface-le, ou appelle depuis un autre.', info: 'contact' },
+    { id: 'harc3', when: 'now', t: 'Ne réponds pas, et garde tout', w: 'Captures avec l’expéditeur, la date et l’heure. N’efface rien et ne modifie rien.', links: [['Journal de preuves', '#/preuves']] },
+    { id: 'harc4', when: 'today', t: 'Signale les contenus, puis bloque les comptes', w: 'Fais les captures avant : un contenu signalé peut disparaître.' },
+    { id: 'harc5', when: 'today', t: 'Regarde qui a accès à toi', w: 'Position partagée, codes connus, comptes communs. Couper un accès d’un coup peut alerter la personne : prépare-toi et fais-toi accompagner d’abord.', list: 'persons', links: [['Qui a accès à moi', '#/personnes']] },
+    { id: 'harc6', when: 'week', t: 'Rends-toi plus difficile à retrouver', w: 'Retire ton adresse des annuaires et cache ton numéro sur les applications.', links: [['Courtiers', '#/courtiers'], ['Mon numéro', '#/numero']] },
+  ] },
+];
+
 CATALOG.searchStatuses = [['todo', 'À faire'], ['clean', 'Rien trouvé'], ['found', 'Trouvé'], ['handled', 'Traité']];
 
 CATALOG.findingSources = [['moteur', 'Moteur de recherche'], ['social', 'Réseau social'], ['courtier', 'Courtier / annuaire'], ['registre', 'Registre public'], ['presse', 'Presse'], ['forum', 'Forum'], ['image', 'Image'], ['document', 'Document'], ['fuite', 'Fuite de données'], ['autre', 'Autre']];

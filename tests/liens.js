@@ -34,7 +34,7 @@ function collect() {
     texts[f] = fs.readFileSync(path.join(root, f), 'utf8');
     vm.runInContext(texts[f], ctx, { filename: f });
   }
-  const d = vm.runInContext('({ pays: PAYS, courtiers: CATALOG.brokers, outils: CATALOG.tools, numero: CATALOG.phoneChecks, suppression: Object.assign({}, DELETION, PAYS.suppression || {}) })', ctx);
+  const d = vm.runInContext('({ pays: PAYS, courtiers: CATALOG.brokers, outils: CATALOG.tools, numero: CATALOG.phoneChecks, urgences: CATALOG.urgences, recuperation: CATALOG.recuperation, suppression: Object.assign({}, DELETION, PAYS.suppression || {}) })', ctx);
 
   const byUrl = new Map();
   const add = (groupe, nom, url) => {
@@ -47,6 +47,10 @@ function collect() {
   for (const [nom, s] of Object.entries(d.suppression)) add('Suppression de comptes', nom, s.url);
   for (const list of Object.values(d.outils)) for (const [nom, url] of list) add('Outils', nom, url);
   for (const c of d.numero) add('Ce que ton numéro révèle', c.name, c.url);
+  for (const [nom, url] of Object.entries(d.recuperation)) add('Récupération de compte', nom, url);
+  const national = d.pays.urgence || { numeros: [], etapes: {} };
+  for (const n of national.numeros) add('Plan d’urgence', n.t, n.url);
+  for (const u of d.urgences) for (const x of u.steps.concat(national.etapes[u.id] || [])) for (const [nom, url] of x.links || []) add('Plan d’urgence', `${u.name} (${nom})`, url);
   /* Tout autre lien des données du pays (autorité, sortie rapide…), pour qu’un pays ajouté soit couvert sans rien changer ici. */
   (function walk(v, chemin) {
     if (typeof v === 'string') { if (!byUrl.has(v)) add('Pays', chemin, v); }

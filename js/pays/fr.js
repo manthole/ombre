@@ -72,6 +72,47 @@ const PAYS = {
     { id: 'wero', name: 'Wero (paiement entre particuliers)', shows: 'Si ton numéro y est inscrit, ton nom s’affiche en partie à la personne qui veut t’envoyer de l’argent.', hide: 'Si tu ne t’en sers pas, désactive Wero ou retires-en ton numéro dans l’application de ta banque.', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F39900', link: 'Fiche Service-Public', checked: '2026-12-14' },
   ],
 
+  /* « Plan d’urgence » : numéros (pour : situations concernées) et démarches du pays, d’après les fiches officielles
+     (Service-Public, Cybermalveillance, Banque de France, arretonslesviolences.gouv.fr), lues le 14 décembre 2026. */
+  urgence: {
+    numeros: [
+      { n: '17 ou 112', tel: '17', t: 'Police secours', w: 'En cas de danger immédiat', pour: ['harcelement', 'tel'] },
+      { n: '114', tel: '114', t: 'Urgence par SMS', w: 'Si tu ne peux pas entendre ou parler, 24 h/24', pour: ['harcelement'] },
+      { n: '3919', tel: '3919', t: 'Violences faites aux femmes', w: 'Gratuit, anonyme, 24 h/24', pour: ['harcelement'] },
+      { n: '3018', tel: '3018', t: 'Cyberharcèlement des jeunes', w: 'Gratuit, anonyme, tous les jours de 9 h à 23 h', pour: ['harcelement'] },
+      { n: '0 892 705 705', tel: '0892705705', t: 'Opposition à une carte bancaire', w: 'Toutes banques, 24 h/24, payant', pour: ['arnaque', 'tel', 'sim', 'identite'] },
+      { n: '0 805 805 817', tel: '0805805817', t: 'Info Escroqueries', w: 'Gratuit, du lundi au vendredi de 9 h à 18 h 30', pour: ['arnaque', 'compte', 'sim', 'identite'] },
+      { n: '116 006', tel: '116006', t: 'Aide aux victimes', w: 'Gratuit, tous les jours de 9 h à 20 h', pour: ['harcelement', 'arnaque', 'compte', 'identite'] },
+      { n: '17cyber.gouv.fr', url: 'https://17cyber.gouv.fr/', t: 'Diagnostic en ligne', w: 'Police et gendarmerie, gratuit', pour: ['compte', 'arnaque', 'sim', 'identite'] },
+    ],
+    etapes: {
+      tel: [
+        { id: 'fr-tel1', when: 'today', t: 'Porte plainte avec le numéro IMEI', w: 'C’est la police ou la gendarmerie qui fait bloquer l’appareil, et il faut ce numéro. Possible en ligne si tu ne connais pas le voleur. Pour une simple perte, pas besoin de plainte.', list: 'phones', links: [['Plainte en ligne', 'https://www.service-public.gouv.fr/particuliers/vosdroits/R19620'], ['Fiche officielle', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F34123']] },
+        { id: 'fr-tel2', when: 'today', t: 'Préviens ton assurance', w: 'Souvent sous 48 heures : regarde ton contrat.', info: 'assurance' },
+      ],
+      compte: [
+        { id: 'fr-compte1', when: 'week', t: 'Porte plainte', w: 'En ligne si le pirate a demandé de l’argent à tes contacts, sinon au commissariat ou à la gendarmerie. La fiche donne aussi les pages de récupération de X, TikTok, Snapchat, LinkedIn et La Poste.', links: [['Fiche officielle', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F34010']] },
+      ],
+      arnaque: [
+        { id: 'fr-arnaque1', when: 'today', t: 'Signale la fraude et porte plainte', w: 'Carte utilisée en ligne alors que tu l’as toujours : Perceval, avec ton numéro d’opposition. Autre arnaque en ligne, comme un faux virement : Thésée. Le signalement sur Perceval ne remplace pas la plainte.', links: [['Perceval', 'https://www.service-public.gouv.fr/particuliers/vosdroits/R46526'], ['Thésée', 'https://www.service-public.gouv.fr/particuliers/vosdroits/R45981']] },
+        { id: 'fr-arnaque2', when: 'today', t: 'Demande le remboursement à ta banque', w: 'Par écrit, avec le récépissé de ton signalement ou de ta plainte. Un paiement par carte de plus de 13 mois n’est plus remboursé.', links: [['Fiche officielle', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F31324']] },
+        { id: 'fr-arnaque3', when: 'week', t: 'Transfère le SMS au 33700', w: 'C’est gratuit, et ça aide à bloquer le numéro. Pour un e-mail, utilise Signal Spam.', links: [['33700', 'https://www.33700.fr/'], ['Signal Spam', 'https://www.signal-spam.fr/']] },
+      ],
+      sim: [
+        { id: 'fr-sim1', when: 'today', t: 'Porte plainte', w: 'Au commissariat ou à la gendarmerie. Ta banque peut te la demander pour te rembourser.', links: [['Trouver un commissariat', 'https://www.masecurite.interieur.gouv.fr/fr/trouver-un-commissariat-une-gendarmerie']] },
+      ],
+      identite: [
+        { id: 'fr-identite1', when: 'today', t: 'Porte plainte', w: 'Elle te servira de preuve partout. Si tu n’as qu’un doute, dépose une main courante.', links: [['Fiche officielle', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F37944']] },
+        { id: 'fr-identite2', when: 'week', t: 'Cherche les comptes et crédits ouverts à ton nom', w: 'Comptes bancaires : fichier Ficoba, depuis ton espace impots.gouv.fr. Chèques et crédits : fichiers FCC et FICP de la Banque de France.', links: [['Ficoba', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F2233'], ['FCC', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F2411'], ['FICP', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F17608']] },
+        { id: 'fr-identite3', when: 'week', t: 'Préviens les administrations', w: 'Impôts, assurance maladie, Caf, caisse de retraite, mutuelle. Fais aussi refaire la pièce d’identité utilisée.' },
+      ],
+      harcelement: [
+        { id: 'fr-harc1', when: 'today', t: 'Parle à un policier ou un gendarme par messagerie', w: 'En ligne, 24 h/24, pour les violences. Tu peux quitter la discussion à tout moment.', links: [['Ouvrir la discussion', 'https://www.service-public.fr/cmi']] },
+        { id: 'fr-harc2', when: 'week', t: 'Porte plainte', w: 'Au commissariat, à la gendarmerie ou par courrier au procureur, dans les 6 ans après le dernier fait. En cas de violences dans le couple, une ordonnance de protection est possible même sans plainte.', links: [['Cyberharcèlement', 'https://www.service-public.gouv.fr/particuliers/vosdroits/F32239'], ['Ordonnance de protection', 'https://www.service-public.gouv.fr/particuliers/vosdroits/R42412']] },
+      ],
+    },
+  },
+
   /* Assistant de suppression : services du pays (liens contrôlés). */
   suppression: {
     'Ameli': { url: 'https://www.ameli.fr/', noDelete: true, steps: 'Compte lié à ton assurance maladie : il ne peut pas être supprimé. Protège-le plutôt avec un mot de passe unique.', checked: '2026-11-27' },

@@ -297,6 +297,14 @@ const Analysis = {
     if (hasData && sinceBackup === null) add('Fais une première sauvegarde chiffrée : vider le navigateur effacerait tout', 'reglages', 3, null, 'backup');
     else if (hasData && sinceBackup >= 30) add(`Refais une sauvegarde chiffrée : la dernière date de ${sinceBackup} jours`, 'reglages', 2, null, 'backup');
 
+    if (typeof urgenceProgress === 'function') {
+      for (const u of CATALOG.urgences) {
+        const p = u.discret ? { done: 0 } : urgenceProgress(s, u); // le plan « harcèlement » n’apparaît nulle part ailleurs
+        if (p.done && p.done < p.total) add(`Finir le plan « ${u.name} » : ${plural(p.total - p.done, 'étape')}`, 'urgence', 3, null, 'pl' + u.id);
+      }
+      if (hasData && !Object.values(s.emergency).some(Boolean)) add('Préparer ta fiche d’urgence, au cas où ton téléphone disparaît', 'urgence', 1, null, 'fiche');
+    }
+
     for (const p of s.persons) {
       if (p.status === 'revoke') add(`Révoquer les accès de ${p.name}`, 'personnes', 3, null, 'p' + p.id);
       else if (p.status === 'review') add(`Vérifier les accès de ${p.name}`, 'personnes', 2, null, 'p' + p.id);

@@ -62,6 +62,7 @@ const ICONS = {
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   zap: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
   phone: '<path d="M6.5 3H9l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v2.5A3.5 3.5 0 0 1 17.5 21 14.5 14.5 0 0 1 3 6.5 3.5 3.5 0 0 1 6.5 3z"/>',
+  alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
@@ -386,6 +387,7 @@ const SCHEMAS = {
       { k: 'updates', l: 'Mises à jour automatiques', t: 'select', opts: CATALOG.yesNoUnknown, def: 'unknown' },
       { k: 'location', l: 'Localisation', t: 'select', opts: CATALOG.locationModes, def: 'me' },
       { k: 'spyCheck', l: 'Dernière vérification anti-espion', t: 'date' },
+      { k: 'serial', l: 'Numéro IMEI (téléphone) ou de série', t: 'text', ph: 'Sur un téléphone, compose *#06#' },
       { k: 'note', l: 'Note', t: 'textarea' },
     ],
   },

@@ -60,7 +60,8 @@ function defaultState() {
     brokers: {}, customBrokers: [],
     accounts: [], persons: [], devices: [], breaches: [], requests: [],
     aliases: [], spam: [], imports: [], evidence: [],
-    checklist: {}, log: [],
+    checklist: {}, plans: {}, log: [],
+    emergency: { banque: '', operateur: '', assurance: '', contact: '', codes: '' },
     lastBackupAt: null,
     lastVisit: null,
     history: [],
@@ -102,6 +103,8 @@ function migrate(data) {
   if (!CATALOG.engines[d.settings.engine]) d.settings.engine = 'google';
   const prof = isObj(src.profile) ? src.profile : {};
   for (const k of Object.keys(d.profile)) if (typeof prof[k] === 'string') d.profile[k] = prof[k];
+  const em = isObj(src.emergency) ? src.emergency : {};
+  for (const k of Object.keys(d.emergency)) if (typeof em[k] === 'string') d.emergency[k] = em[k].slice(0, 200);
   for (const k of ['identifiers', 'findings', 'customBrokers', 'accounts', 'persons', 'devices', 'breaches', 'requests', 'aliases', 'spam']) {
     const seen = new Set();
     d[k] = (Array.isArray(src[k]) ? src[k] : []).filter(isObj).map(x => {
@@ -111,7 +114,7 @@ function migrate(data) {
       return item;
     });
   }
-  for (const k of ['searches', 'phoneChecks', 'brokers', 'checklist']) {
+  for (const k of ['searches', 'phoneChecks', 'brokers', 'checklist', 'plans']) {
     const m = isObj(src[k]) ? src[k] : {};
     for (const key of Object.keys(m)) if (!BAD_KEYS.has(key) && KEY_RE.test(key) && isObj(m[key])) d[k][key] = cleanFlat(m[key], false);
   }

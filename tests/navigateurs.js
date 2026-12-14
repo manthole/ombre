@@ -203,6 +203,15 @@ async function run(name) {
     await page.click('#lock-form button[type=submit]');
     await page.waitForSelector('.shell', { timeout: 60000 });
   });
+  await step('Plan d’urgence : la fiche imprimée ne montre pas le plan « harcèlement »', page, async () => {
+    await go(page, 'urgence');
+    await page.click('[data-act=plan-pick][data-id=harcelement]');
+    await page.click('input[data-id=harc1]');
+    await page.emulateMedia({ media: 'print' });
+    const r = await page.evaluate(() => ({ plan: document.getElementById('plan').getClientRects().length, fiche: document.getElementById('fiche').innerText }));
+    await page.emulateMedia({ media: 'screen' });
+    return [r.plan === 0 && r.fiche.includes('0 892 705 705') && !/harcèlement|3919/i.test(r.fiche), JSON.stringify(r).slice(0, 200)];
+  });
   await step('Nettoyeur de photos : position trouvée, copie propre vérifiée', page, async () => {
     await go(page, 'photos');
     await page.setInputFiles('#photo-input', { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: jpeg });

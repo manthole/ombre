@@ -12,6 +12,7 @@ function paletteItems(s) {
     ['Ajouter un appareil', 'appareils', () => openEditor('devices')], ['Noter un spam', 'alias', () => Actions['add-spam']({ dataset: {} })], ['Nouvelle demande RGPD', 'demandes', () => openEditor('requests')],
     ['Vérifier les courtiers à la chaîne', 'courtiers', () => brokerChain()], ['Exporter une sauvegarde chiffrée', 'reglages', () => Actions['export-enc']()],
     ['Changer de thème', null, () => Actions['theme-toggle']()], ['Sortie rapide', null, () => quickExit()]];
+  for (const u of CATALOG.urgences) acts.push([`Urgence : ${u.name}`, 'urgence', () => { Store.ui.urgence = u.id; App.renderView(false); }]);
   if (Store.encrypted) acts.push(['Verrouiller Ombre', null, () => Actions.lock()]);
   for (const [l, v, f] of acts) add('Action', l, '', () => { if (v) location.hash = '#/' + v; setTimeout(f, 120); });
   const edit = (coll, view) => x => go(view, () => openEditor(coll, x.id));

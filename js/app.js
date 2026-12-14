@@ -22,6 +22,7 @@ const NAV = [
   { id: 'liens', label: 'Nettoyer un lien', icon: 'link' },
   { id: 'email', label: 'Analyser un e-mail', icon: 'mail' },
   { sep: 'Agir' },
+  { id: 'urgence', label: 'Plan d’urgence', icon: 'alert' },
   { id: 'demandes', label: 'Demandes RGPD', icon: 'letter' },
   { id: 'checklist', label: 'Checklist', icon: 'check' },
   { id: 'preuves', label: 'Journal de preuves', icon: 'shield' },
@@ -346,6 +347,11 @@ const Changes = {
       openEditor('findings', null, { identifierId: iid, title: d ? `${d.label} — ${ident.value}` : '' });
     }
   },
+  'plan-step'(el) {
+    if (el.checked) Store.state.plans[el.dataset.id] = { done: true, at: todayISO() }; else delete Store.state.plans[el.dataset.id];
+    App.refresh();
+  },
+  emergency(el) { Store.state.emergency[el.dataset.k] = el.value.trim().slice(0, 200); Store.save(); },
   'phone-status'(el) {
     const [iid, cid] = el.dataset.key.split(':');
     const ident = Store.get('identifiers', iid), c = CATALOG.phoneChecks.find(x => x.id === cid);
@@ -427,6 +433,16 @@ const Actions = {
   edit(el) { openEditor(el.dataset.coll, el.dataset.id); },
   copy(el) { copyText(el.dataset.text || ''); },
   print() { window.print(); },
+  'print-sheet'() { $('#fiche').innerHTML = urgenceSheet(Store.state); window.print(); },
+  'plan-pick'(el) {
+    Store.ui.urgence = Store.ui.urgence === el.dataset.id ? null : el.dataset.id;
+    App.renderView(false);
+    const p = $('#plan'); if (p) p.scrollIntoView({ block: 'start' });
+  },
+  'plan-reset'(el) {
+    for (const g of urgenceSteps(CATALOG.urgences.find(u => u.id === el.dataset.id))) for (const x of g.steps) delete Store.state.plans[x.id];
+    App.refresh();
+  },
   'quick-exit'() { quickExit(); },
   palette() { openPalette(); },
   'visit-dismiss'() { Store.ui.visitDismissed = true; App.renderView(false); },

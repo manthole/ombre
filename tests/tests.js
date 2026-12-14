@@ -909,6 +909,61 @@ test('Mon numéro : indice, tâches, rappel, suppression et sauvegarde', () => {
   Store.demo = false; Store.state = null; Store.status = 'new'; App.refresh = refresh;
 });
 
+/* ---------- Plan d’urgence ---------- */
+
+test('Plan d’urgence : étapes complètes, uniques, liens et numéros valides', () => {
+  const ids = new Set(), views = Object.keys(Views), kinds = ['prio', 'sms', 'reused', 'recovery', 'phones', 'persons'];
+  for (const id of Object.keys(PAYS.urgence.etapes)) ok(CATALOG.urgences.some(u => u.id === id), `étapes du pays pour une situation inconnue : ${id}`);
+  for (const u of CATALOG.urgences) {
+    const groups = urgenceSteps(u), steps = groups.flatMap(g => g.steps);
+    eq(steps.length, u.steps.length + (PAYS.urgence.etapes[u.id] || []).length, `${u.id} : toutes les étapes ont un moment connu`);
+    ok(groups[0].when === 'now' && u.name && u.hint && u.lead, `${u.id} : commence par « Tout de suite »`);
+    ok(urgenceNumbers(u.id).length, `${u.id} : au moins un numéro utile`);
+    for (const x of steps) {
+      ok(!ids.has(x.id) && KEY_RE.test(x.id) && x.t && x.w, `étape ${x.id}`); ids.add(x.id);
+      ok(!x.list || kinds.includes(x.list), `${x.id} : liste inconnue`);
+      ok(!x.info || CATALOG.urgenceInfos.some(i => i[0] === x.info), `${x.id} : ligne de fiche inconnue`);
+      for (const [, l] of x.links || []) ok(/^https:\/\//.test(l) || (l.startsWith('#/') && views.includes(l.slice(2))), `${x.id} : lien ${l}`);
+    }
+  }
+  for (const n of PAYS.urgence.numeros) ok(n.url ? /^https:/.test(n.url) : n.tel === n.n.split(' ou ')[0].replace(/ /g, ''), `numéro ${n.n}`);
+  for (const name of Object.keys(CATALOG.recuperation)) ok(CATALOG.accountPresets.some(p => p[0] === name), `récupération : ${name}`);
+  eq(CATALOG.urgenceInfos.map(i => i[0]).sort(), Object.keys(defaultState().emergency).sort(), 'fiche et coffre');
+});
+
+test('Plan d’urgence : mes comptes dans le bon ordre, et la fiche imprimée reste discrète', () => {
+  const s = sampleState(), prev = Store.state;
+  s.accounts.push({ id: 'b1', name: 'Ma banque', category: 'banque', login: 'i2', data: ['bancaire'], mfa: 'sms', pwUnique: 'yes', action: 'keep' },
+    { id: 'b2', name: 'Ancien', category: 'email', login: 'i2', data: [], mfa: 'sms', pwUnique: 'no', action: 'deleted' });
+  eq(urgenceList(s, 'prio').slice(0, 2).map(x => [x.t, x.w]), [['Google', 'permet de reprendre 2 autres comptes'], ['Ma banque', '']], 'messagerie, puis banque');
+  eq(urgenceList(s, 'sms').map(x => x.t), ['Ma banque'], 'un compte supprimé n’apparaît pas');
+  eq(urgenceList(s, 'recovery').map(x => x.t), ['Google', 'Instagram'], 'pages de récupération de mes comptes');
+  eq(urgenceList(defaultState(), 'recovery').length, Object.keys(CATALOG.recuperation).length, 'coffre vide : toutes');
+  s.devices[0].serial = '490154203237518';
+  s.emergency.banque = '<b>01 99 00 11 22</b>';
+  const d = migrate(JSON.parse(JSON.stringify(Object.assign(s, { plans: { tel1: { done: true, at: '2026-12-14' }, harc1: { done: true, at: '2026-12-14' } } }))));
+  eq([d.emergency.banque, d.devices[0].serial, Object.keys(d.plans)], ['<b>01 99 00 11 22</b>', '490154203237518', ['tel1', 'harc1']], 'gardé dans une sauvegarde');
+  eq(migrate({ emergency: { banque: 5, autre: 'x' }, plans: 'x' }).emergency, defaultState().emergency, 'fiche piégée ignorée');
+  Store.state = d;
+  const sheet = urgenceSheet(d);
+  ok(sheet.includes('490154203237518') && sheet.includes('&lt;b&gt;01 99 00') && !sheet.includes('<b>01'), 'IMEI et numéro sur la fiche, texte neutralisé');
+  const secret = CATALOG.urgences.find(u => u.discret);
+  const tasks = Analysis.tasks(d).map(t => t.title).join(' | ');
+  ok(tasks.includes('Téléphone perdu ou volé') && !tasks.includes(secret.name), 'tâche pour le plan commencé, jamais pour le plan discret');
+  ok(!/: *(<|Liste)/.test(sheet.replace(/<strong>[^<]*<\/strong>/g, '')), 'aucune phrase de la fiche n’annonce une liste absente');
+  for (const w of [secret.name, '3919', '3018', 'Alex', 'arcèlement']) ok(!sheet.includes(w), `la fiche ne doit pas citer « ${w} »`);
+  ok(!Views.rapport.render(d).includes(secret.name) && !Views.dashboard.render(d).includes(secret.name), 'absent du rapport et du tableau de bord');
+  for (const u of CATALOG.urgences) {
+    Store.ui.urgence = u.id;
+    const html = Views.urgence.render(d);
+    ok(html.includes('id="plan"') && !/undefined|\[object Object\]|NaN/.test(html), `écran ${u.id}`);
+    ok(!u.discret || (html.includes('tel:3919') && !html.includes('2 étapes sur')), 'plan discret');
+  }
+  d.settings.hideEvidence = true; Store.ui.urgence = secret.id;
+  ok(!Views.urgence.render(d).includes('#/preuves'), 'journal de preuves masqué : pas de lien vers lui');
+  delete Store.ui.urgence; Store.state = prev;
+});
+
 /* ---------- Annuler une suppression ---------- */
 
 test('Annuler : l’élément revient à sa place, avec son avancement', () => {

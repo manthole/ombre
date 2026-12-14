@@ -3,13 +3,13 @@
    hors ligne. Il ne voit et ne garde que les fichiers de l’application : tes données restent dans le stockage
    du navigateur, et les requêtes vers d’autres sites (test de mot de passe) ne passent pas par lui. */
 
-const VERSION = '30'; // même numéro que les « ?v= » d’index.html (vérifié par les tests)
+const VERSION = '31'; // même numéro que les « ?v= » d’index.html (vérifié par les tests)
 const CACHE = 'ombre-' + VERSION;
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './js/compat.js', './js/theme-boot.js', './js/pwa.js', './js/pays/fr.js', './js/catalog.js', './js/store.js', './js/ui.js', './js/analysis.js',
-  './js/graph.js', './js/fingerprint.js', './js/views.js', './js/importers.js', './js/demo.js', './js/photos.js', './js/alias.js', './js/phone.js', './js/links.js', './js/mail.js', './js/zip.js', './js/docs.js', './js/archives.js', './js/evidence.js', './js/hibp.js', './js/assist.js', './js/palette.js', './js/app.js',
+  './js/graph.js', './js/fingerprint.js', './js/views.js', './js/importers.js', './js/demo.js', './js/photos.js', './js/alias.js', './js/phone.js', './js/urgence.js', './js/links.js', './js/mail.js', './js/zip.js', './js/docs.js', './js/archives.js', './js/evidence.js', './js/hibp.js', './js/assist.js', './js/palette.js', './js/app.js',
 ];
 
 self.addEventListener('install', e => {
